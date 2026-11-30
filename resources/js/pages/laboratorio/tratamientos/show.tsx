@@ -113,7 +113,11 @@ export default function DetalleTratamiento({
 
                     <div className="flex flex-wrap items-center gap-2">
                         {escaneos.length > 0 && (
-                            <Button variant="outline" asChild>
+                            <Button
+                                variant="outline"
+                                asChild
+                                data-asistente="detalle-exportar"
+                            >
                                 <a
                                     href={exportarDetalle.url({
                                         tratamiento: t.id,
@@ -126,7 +130,10 @@ export default function DetalleTratamiento({
                             </Button>
                         )}
                         {t.puede_agregar && (
-                            <Button asChild>
+                            <Button
+                                asChild
+                                data-asistente="detalle-agregar-escaneo"
+                            >
                                 <Link
                                     href={create({
                                         query: { tratamiento: t.id },
@@ -141,6 +148,7 @@ export default function DetalleTratamiento({
                             <Button
                                 variant="outline"
                                 onClick={() => setEditando(true)}
+                                data-asistente="detalle-editar"
                             >
                                 <Pencil className="size-4" />
                                 Editar
@@ -157,7 +165,10 @@ export default function DetalleTratamiento({
                 </div>
 
                 <Seccion titulo="Información del tratamiento">
-                    <div className="grid gap-4 rounded-lg border border-l-4 border-l-primary bg-card p-4 text-sm shadow-sm sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+                    <div
+                        data-asistente="detalle-info"
+                        className="grid gap-4 rounded-lg border border-l-4 border-l-primary bg-card p-4 text-sm shadow-sm sm:grid-cols-2 sm:p-5 lg:grid-cols-4"
+                    >
                         {t.temperatura && (
                             <Dato titulo="Temperatura" valor={t.temperatura} />
                         )}
@@ -224,7 +235,10 @@ export default function DetalleTratamiento({
                             Este tratamiento todavía no tiene escaneos.
                         </p>
                     ) : (
-                        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        <ol
+                            data-asistente="detalle-escaneos"
+                            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                        >
                             {escaneos.map((e, i) => (
                                 <li key={e.id}>
                                     <TarjetaEscaneo
@@ -595,7 +609,7 @@ function BotonEliminar({
     return (
         <Dialog open={abierto} onOpenChange={setAbierto}>
             <DialogTrigger asChild>
-                <Button variant="destructive">
+                <Button variant="destructive" data-asistente="detalle-eliminar">
                     <Trash2 />
                     Eliminar
                 </Button>

@@ -67,7 +67,10 @@ export function FiltroFechas({
 
     return (
         <>
-            <div className="grid gap-1.5">
+            <div
+                data-asistente-campo={`${idPrefijo}-desde`}
+                className="grid gap-1.5"
+            >
                 <EtiquetaCampo
                     htmlFor={`${idPrefijo}-desde`}
                     etiqueta={etiquetaDesde}
@@ -83,7 +86,10 @@ export function FiltroFechas({
                 />
             </div>
 
-            <div className="grid gap-1.5">
+            <div
+                data-asistente-campo={`${idPrefijo}-hasta`}
+                className="grid gap-1.5"
+            >
                 <Label htmlFor={`${idPrefijo}-hasta`}>{etiquetaHasta}</Label>
                 <Input
                     id={`${idPrefijo}-hasta`}

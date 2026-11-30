@@ -118,7 +118,7 @@ export default function Usuarios({
                         title="Usuarios"
                         description="Toca una fila para editar la cuenta, cambiar el rol, asignarle una contraseña nueva o eliminarla."
                     />
-                    <Button asChild>
+                    <Button asChild data-asistente="usuarios-nuevo">
                         <Link href={rutaCrear()}>
                             <UserPlus />
                             Nuevo usuario
@@ -140,6 +140,7 @@ export default function Usuarios({
                                             setBuscar(evento.target.value)
                                         }
                                         placeholder="Buscar por nombre o correo..."
+                                        data-asistente="usuarios-buscar"
                                         className="pr-9 pl-9"
                                     />
                                     {buscar && (
@@ -164,7 +165,10 @@ export default function Usuarios({
                                             )
                                         }
                                     >
-                                        <SelectTrigger className="w-full">
+                                        <SelectTrigger
+                                            data-asistente="usuarios-filtro-rol"
+                                            className="w-full"
+                                        >
                                             <div className="flex items-center gap-2 truncate">
                                                 <Users className="size-4 text-muted-foreground" />
                                                 <SelectValue placeholder="Todos los roles" />
@@ -209,7 +213,10 @@ export default function Usuarios({
                     />
                 ) : (
                     <>
-                        <Card className="overflow-hidden py-0">
+                        <Card
+                            data-asistente="usuarios-tabla"
+                            className="overflow-hidden py-0"
+                        >
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>

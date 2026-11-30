@@ -33,7 +33,7 @@ export default function CrearUsuario({ roles }: { roles: RolOpcion[] }) {
                         description="La contraseña es temporal: tendrás que comunicársela al usuario."
                     />
 
-                    <Card>
+                    <Card data-asistente="usuarios-crear-formulario">
                         <Form
                             {...UsuariosController.store.form()}
                             resetOnSuccess
@@ -42,7 +42,10 @@ export default function CrearUsuario({ roles }: { roles: RolOpcion[] }) {
                             {({ processing, errors }) => (
                                 <>
                                     <CardContent className="flex flex-col gap-5">
-                                        <div className="grid gap-1.5">
+                                        <div
+                                            data-asistente-campo="usuario-name"
+                                            className="grid gap-1.5"
+                                        >
                                             <EtiquetaCampo
                                                 htmlFor="name"
                                                 etiqueta="Nombre"
@@ -58,7 +61,10 @@ export default function CrearUsuario({ roles }: { roles: RolOpcion[] }) {
                                             <InputError message={errors.name} />
                                         </div>
 
-                                        <div className="grid gap-1.5">
+                                        <div
+                                            data-asistente-campo="usuario-email"
+                                            className="grid gap-1.5"
+                                        >
                                             <EtiquetaCampo
                                                 htmlFor="email"
                                                 etiqueta="Correo"
@@ -77,7 +83,10 @@ export default function CrearUsuario({ roles }: { roles: RolOpcion[] }) {
                                             />
                                         </div>
 
-                                        <div className="grid gap-1.5">
+                                        <div
+                                            data-asistente-campo="usuario-rol"
+                                            className="grid gap-1.5"
+                                        >
                                             <EtiquetaCampo
                                                 htmlFor="rol"
                                                 etiqueta="Rol"
@@ -106,7 +115,10 @@ export default function CrearUsuario({ roles }: { roles: RolOpcion[] }) {
                                         </div>
 
                                         <div className="grid gap-5 sm:grid-cols-2">
-                                            <div className="grid gap-1.5">
+                                            <div
+                                                data-asistente-campo="usuario-password"
+                                                className="grid gap-1.5"
+                                            >
                                                 <Label htmlFor="password">
                                                     Contraseña temporal
                                                 </Label>
@@ -122,7 +134,10 @@ export default function CrearUsuario({ roles }: { roles: RolOpcion[] }) {
                                                 />
                                             </div>
 
-                                            <div className="grid gap-1.5">
+                                            <div
+                                                data-asistente-campo="usuario-password-confirmation"
+                                                className="grid gap-1.5"
+                                            >
                                                 <Label htmlFor="password_confirmation">
                                                     Confirmar contraseña
                                                 </Label>
@@ -151,6 +166,7 @@ export default function CrearUsuario({ roles }: { roles: RolOpcion[] }) {
                                         <Button
                                             type="submit"
                                             disabled={processing}
+                                            data-asistente="usuarios-crear-guardar"
                                         >
                                             {processing
                                                 ? 'Creando…'

@@ -179,7 +179,11 @@ export default function Tratamientos({
                         description="Historial de tratamientos"
                     />
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button variant="outline" asChild>
+                        <Button
+                            variant="outline"
+                            asChild
+                            data-asistente="tratamientos-exportar"
+                        >
                             <a
                                 href={exportar.url({
                                     query: {
@@ -206,14 +210,14 @@ export default function Tratamientos({
                                 Exportar a Excel
                             </a>
                         </Button>
-                        <Button asChild>
+                        <Button asChild data-asistente="tratamientos-nuevo">
                             <Link href={create()}>Nuevo tratamiento</Link>
                         </Button>
                     </div>
                 </div>
 
                 {/* Filtros: dos columnas, cada campo con su etiqueta encima */}
-                <Card>
+                <Card data-asistente="tratamientos-filtros">
                     <CardContent className="p-4">
                         <form
                             onSubmit={manejarSubmit}
@@ -223,6 +227,7 @@ export default function Tratamientos({
                                 de laboratorista ocupa la fila entera, para que no
                                 quede un hueco al lado */}
                             <div
+                                data-asistente-campo="tratamientos-buscar"
                                 className={
                                     puedeFiltrarPorLaboratorista
                                         ? 'grid gap-2'
@@ -261,7 +266,10 @@ export default function Tratamientos({
 
                             {/* 2. Filtro por laboratorista (solo el Jefe) */}
                             {puedeFiltrarPorLaboratorista && (
-                                <div className="grid gap-2">
+                                <div
+                                    data-asistente-campo="tratamientos-laboratorista"
+                                    className="grid gap-2"
+                                >
                                     <Label htmlFor="laboratorista">
                                         Laboratorista
                                     </Label>
@@ -339,6 +347,7 @@ export default function Tratamientos({
                     variant="outline"
                     pressed={!paginar}
                     onPressedChange={(valor) => consultar({ paginar: !valor })}
+                    data-asistente="tratamientos-ver-todos"
                     title={
                         paginar
                             ? 'Vista paginada. Clic para ver todos los tratamientos de corrido.'
@@ -357,7 +366,7 @@ export default function Tratamientos({
                         onLimpiar={limpiarFiltros}
                     />
                 ) : (
-                    <Card>
+                    <Card data-asistente="tratamientos-lista">
                         <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
                             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                                 {tratamientos.data.map((t) => (

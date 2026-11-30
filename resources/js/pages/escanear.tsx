@@ -461,6 +461,7 @@ export default function Escanear({
                                         size="lg"
                                         disabled={http.processing}
                                         onClick={() => analizarTallo()}
+                                        data-asistente="escanear-analizar"
                                     >
                                         {http.processing ? (
                                             <Spinner />
@@ -518,7 +519,7 @@ function SeccionTratamiento({
     const duracionDias = diasEntreFechas(datos.fecha_inicio, datos.fecha_fin);
 
     return (
-        <Card>
+        <Card data-asistente="escanear-formulario">
             <CardContent className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
@@ -531,6 +532,7 @@ function SeccionTratamiento({
                         size="sm"
                         value={modo}
                         disabled={deshabilitado}
+                        data-asistente="escanear-modo"
                         onValueChange={(valor) =>
                             valor && onModo(valor as Modo)
                         }
@@ -737,7 +739,10 @@ function Campo({
     children: ReactNode;
 }) {
     return (
-        <div className={cn('grid gap-1.5', className)}>
+        <div
+            data-asistente-campo={id}
+            className={cn('grid gap-1.5', className)}
+        >
             <EtiquetaCampo htmlFor={id} etiqueta={etiqueta} ayuda={ayuda} />
             {children}
             <InputError message={error} />
@@ -784,6 +789,7 @@ function ZonaFoto({
                     type="button"
                     size="lg"
                     onClick={onAbrirCamara}
+                    data-asistente="escanear-camara-marco"
                     className="h-16 w-full rounded-xl font-semibold"
                 >
                     <Camera className="size-5" />
@@ -795,6 +801,7 @@ function ZonaFoto({
                     variant="outline"
                     size="lg"
                     onClick={() => inputNativaDirectoRef.current?.click()}
+                    data-asistente="escanear-camara-nativa"
                     className="h-16 w-full rounded-xl"
                 >
                     <Smartphone className="size-5" />
@@ -814,6 +821,8 @@ function ZonaFoto({
 
             {/* Zona para elegir archivo o arrastrar */}
             <label
+                tabIndex={0}
+                data-asistente="escanear-subir-imagen"
                 onDragOver={(e) => {
                     e.preventDefault();
                     setArrastrando(true);
@@ -822,7 +831,7 @@ function ZonaFoto({
                 onDrop={alSoltar}
                 className={cn(
                     'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors',
-                    'focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-muted/50',
+                    'focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                     arrastrando
                         ? 'border-foreground bg-muted/50'
                         : 'border-muted-foreground/25',
@@ -881,7 +890,10 @@ function VistaPrevia({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="relative overflow-hidden rounded-xl bg-muted">
+            <div
+                data-asistente="escanear-vista-previa"
+                className="relative overflow-hidden rounded-xl bg-muted"
+            >
                 <img
                     src={src}
                     alt="Vista previa del tallo"
@@ -901,6 +913,7 @@ function VistaPrevia({
                         variant="secondary"
                         size="sm"
                         onClick={onQuitar}
+                        data-asistente="escanear-quitar-foto"
                         className="absolute top-3 right-3 shadow-sm"
                     >
                         <X />
@@ -984,7 +997,10 @@ function VistaResultado({
     return (
         <Card>
             <CardContent className="flex flex-col gap-8">
-                <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-8">
+                <div
+                    data-asistente="resultado-medidor"
+                    className="flex flex-col items-center gap-6 sm:flex-row sm:gap-8"
+                >
                     <Medidor porcentaje={resultado.porcentaje} />
 
                     <div className="flex w-full flex-col gap-4 text-center sm:text-left">
@@ -1017,6 +1033,7 @@ function VistaResultado({
                             variant="outline"
                             size="sm"
                             value={vista}
+                            data-asistente="resultado-vista"
                             onValueChange={(valor) =>
                                 valor && setVista(valor as typeof vista)
                             }
@@ -1065,7 +1082,10 @@ function VistaResultado({
                             </Link>
                             .
                         </p>
-                        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center">
+                        <div
+                            data-asistente="resultado-acciones"
+                            className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center"
+                        >
                             <Button size="lg" onClick={() => onNuevo(true)}>
                                 <Plus />
                                 Otro escaneo de este tratamiento
@@ -1091,7 +1111,10 @@ function VistaResultado({
                         <p className="text-center text-xs text-muted-foreground">
                             Análisis rápido: este resultado no se guarda.
                         </p>
-                        <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+                        <div
+                            data-asistente="resultado-acciones"
+                            className="flex flex-col gap-2 sm:flex-row sm:justify-center"
+                        >
                             <Button
                                 variant="outline"
                                 size="lg"

@@ -37,7 +37,10 @@ export default function Profile() {
                 >
                     {({ processing, errors }) => (
                         <>
-                            <div className="grid gap-2">
+                            <div
+                                data-asistente-campo="perfil-name"
+                                className="grid gap-2"
+                            >
                                 <Label htmlFor="name">Nombre</Label>
 
                                 <Input
@@ -56,7 +59,10 @@ export default function Profile() {
                                 />
                             </div>
 
-                            <div className="grid gap-2">
+                            <div
+                                data-asistente-campo="perfil-email"
+                                className="grid gap-2"
+                            >
                                 <Label htmlFor="email">
                                     Correo electrónico
                                 </Label>

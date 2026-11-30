@@ -16,7 +16,7 @@ export default function Appearance() {
                     title="Apariencia"
                     description="Elige cómo se ve la aplicación en tu cuenta"
                 />
-                <AppearanceTabs />
+                <AppearanceTabs data-asistente="apariencia-tema" />
             </div>
         </>
     );

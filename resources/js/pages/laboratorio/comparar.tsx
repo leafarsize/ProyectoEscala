@@ -152,7 +152,11 @@ export default function Comparar({
                         description="Daño promedio de cada tratamiento con su desviación estándar."
                     />
                     {graficados.length > 0 && (
-                        <Button variant="outline" asChild>
+                        <Button
+                            variant="outline"
+                            asChild
+                            data-asistente="comparar-exportar"
+                        >
                             <a
                                 href={exportarComparacion.url({
                                     query: {
@@ -185,7 +189,7 @@ export default function Comparar({
                 </div>
 
                 {/* Filtros: dos columnas, cada campo con su etiqueta encima */}
-                <Card>
+                <Card data-asistente="comparar-filtros">
                     <CardContent className="p-4">
                         <form
                             onSubmit={(e: FormEvent) => {
@@ -194,7 +198,10 @@ export default function Comparar({
                             }}
                             className="grid gap-4 sm:grid-cols-2"
                         >
-                            <div className="grid gap-2">
+                            <div
+                                data-asistente-campo="comparar-buscar"
+                                className="grid gap-2"
+                            >
                                 <Label htmlFor="buscar">
                                     Buscar tratamiento
                                 </Label>
@@ -222,7 +229,10 @@ export default function Comparar({
                                 </div>
                             </div>
 
-                            <div className="grid gap-2">
+                            <div
+                                data-asistente-campo="comparar-estado"
+                                className="grid gap-2"
+                            >
                                 <Label htmlFor="estado">Estado</Label>
                                 <Select
                                     value={filtros.estado}
@@ -303,7 +313,7 @@ export default function Comparar({
                                 </CardContent>
                             </Card>
                         ) : (
-                            <Card>
+                            <Card data-asistente="comparar-grafica">
                                 <CardContent className="flex flex-col gap-4 p-4 sm:p-5">
                                     <div>
                                         <p className="flex items-center gap-2 text-base font-semibold">
@@ -354,7 +364,7 @@ function Seleccion({
     onNinguno: () => void;
 }) {
     return (
-        <Card>
+        <Card data-asistente="comparar-seleccion">
             <CardContent className="flex flex-col gap-3 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium">

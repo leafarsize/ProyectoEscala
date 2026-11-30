@@ -269,7 +269,10 @@ export function EditorMascara({
            botón de la esquina no se mueven al entrar aquí, para que revisar el
            daño se sienta como seguir en la misma página y no como otra pantalla. */
         <div className="flex flex-col gap-3">
-            <div className="relative overflow-hidden rounded-xl bg-muted">
+            <div
+                data-asistente="mascara-lienzo"
+                className="relative overflow-hidden rounded-xl bg-muted"
+            >
                 {/* La foto tal cual, mientras el lienzo se prepara: sin esto la
                     tarjeta se encogería un instante y la página daría un salto */}
                 {!listo && (
@@ -339,6 +342,7 @@ export function EditorMascara({
                     variant="ghost"
                     disabled={!listo || bloqueado}
                     onClick={restablecer}
+                    data-asistente="mascara-restablecer"
                 >
                     Restablecer detección
                 </Button>
@@ -353,6 +357,7 @@ export function EditorMascara({
                     onValueChange={(valor) => valor && setModo(valor)}
                     disabled={bloqueado || vista === 'original'}
                     aria-label="Herramienta de corrección"
+                    data-asistente="mascara-herramienta"
                 >
                     <ToggleGroupItem value="borrar">
                         Borrar daño
@@ -361,7 +366,10 @@ export function EditorMascara({
                         Marcar daño
                     </ToggleGroupItem>
                 </ToggleGroup>
-                <label className="flex items-center gap-2 text-sm">
+                <label
+                    data-asistente="mascara-pincel"
+                    className="flex items-center gap-2 text-sm"
+                >
                     Pincel ({diametro} px)
                     <input
                         type="range"
@@ -385,6 +393,7 @@ export function EditorMascara({
                     }
                     className="ml-auto"
                     aria-label="Qué se ve en la foto"
+                    data-asistente="mascara-vista"
                 >
                     <ToggleGroupItem value="lesiones" className="px-3">
                         Lesiones
@@ -432,6 +441,7 @@ export function EditorMascara({
                 size="lg"
                 disabled={!listo || bloqueado}
                 onClick={confirmar}
+                data-asistente="mascara-confirmar"
             >
                 {bloqueado && <Spinner />}
                 {bloqueado

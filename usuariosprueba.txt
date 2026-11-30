@@ -1,0 +1,9 @@
+
+   Nombre                    │ Correo electrónico        │ Rol (rol)                 │ Estado
+  ───────────────────────────┼───────────────────────────┼───────────────────────────┼──────────────────────────
+   Jefe de laboratorio       │ jefe@escala.test         │ Activo
+   Laboratorista de prueba   │ laboratorista@escala.test │ laboratorista             │ Activo
+   Productor de prueba       │ productor@escala.test     │ productor                 │ Activo
+   Usuario desactivado       │ inactivo@escala.test      │ laboratorista             │ Inactivo (bloqueado)
+   
+   pass: Escala081104
