@@ -16,43 +16,25 @@ class AnalizadorTallo
     private const FOTO_NO_VALIDA = 2;
 
     /**
-     * Analiza la imagen de un tallo de caña con python/analizar_tallo.py.
+     * Mide el daño de un tallo de caña con python/analizar_tallo.py.
      *
-     * @return array<string, mixed> Medición final o imágenes para revisar la máscara.
+     * Con $rutaMascara se mide sobre la máscara que el usuario corrigió a mano
+     * en vez de la que detectó el script.
+     *
+     * @return array{porcentaje: float, nivel: int, etiqueta: string, area_tallo_px: int, area_lesion_px: int, imagen_resaltada: string}
      *
      * @throws FotoNoValida si el usuario debe tomar la foto de nuevo
      * @throws RuntimeException si el análisis falla por otra razón
      */
-    public function analizar(string $rutaImagen, bool $revisar = false, ?string $rutaMascara = null): array
+    public function analizar(string $rutaImagen, ?string $rutaMascara = null): array
     {
         $comando = [config('escala.python'), config('escala.script'), $rutaImagen];
-        if ($revisar) {
-            $comando[] = '--revisar';
-        } elseif ($rutaMascara !== null) {
+
+        if ($rutaMascara !== null) {
             array_push($comando, '--mascara', $rutaMascara);
         }
 
-        $proceso = Process::timeout(config('escala.timeout'))
-            ->run($comando);
-
-        $salida = json_decode($proceso->output(), true);
-
-        if ($proceso->exitCode() === self::FOTO_NO_VALIDA && isset($salida['error'])) {
-            throw new FotoNoValida($salida['error']);
-        }
-
-        if (! $proceso->successful() || ! isset($salida[$revisar ? 'mapa_revision' : 'porcentaje'])) {
-            Log::error('Falló el análisis del tallo', [
-                'codigo' => $proceso->exitCode(),
-                'error' => $proceso->errorOutput(),
-            ]);
-
-            throw new RuntimeException('No se pudo analizar la imagen.');
-        }
-
-        if ($revisar) {
-            return $salida;
-        }
+        $salida = $this->ejecutar($comando, 'porcentaje');
 
         $porcentaje = (float) $salida['porcentaje'];
 
@@ -61,8 +43,62 @@ class AnalizadorTallo
             ...$this->clasificar($porcentaje),
             'area_tallo_px' => (int) $salida['area_tallo_px'],
             'area_lesion_px' => (int) $salida['area_lesion_px'],
-            'imagen_resaltada' => $salida['imagen_resaltada'],
+            'imagen_resaltada' => (string) $salida['imagen_resaltada'],
         ];
+    }
+
+    /**
+     * Imágenes para que el usuario revise y corrija la máscara, sin medir todavía.
+     *
+     * Va aparte de analizar() porque devuelve otra cosa: el mapa de revisión, no
+     * una medición. Cuando era un parámetro booleano del mismo método, el tipo de
+     * retorno tenía que ser la unión de ambos y quien lo llamaba no sabía cuál
+     * recibía.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws FotoNoValida si el usuario debe tomar la foto de nuevo
+     * @throws RuntimeException si el análisis falla por otra razón
+     */
+    public function mapaDeRevision(string $rutaImagen): array
+    {
+        return $this->ejecutar(
+            [config('escala.python'), config('escala.script'), $rutaImagen, '--revisar'],
+            'mapa_revision',
+        );
+    }
+
+    /**
+     * Corre el script y devuelve su JSON ya validado.
+     *
+     * @param  list<string>  $comando
+     * @param  string  $claveEsperada  Clave que el JSON debe traer para darse por bueno
+     * @return array<string, mixed>
+     *
+     * @throws FotoNoValida si el usuario debe tomar la foto de nuevo
+     * @throws RuntimeException si el análisis falla por otra razón
+     */
+    private function ejecutar(array $comando, string $claveEsperada): array
+    {
+        $proceso = Process::timeout(config('escala.timeout'))
+            ->run($comando);
+
+        $salida = json_decode($proceso->output(), true);
+
+        if ($proceso->exitCode() === self::FOTO_NO_VALIDA && is_array($salida) && isset($salida['error'])) {
+            throw new FotoNoValida((string) $salida['error']);
+        }
+
+        if (! $proceso->successful() || ! is_array($salida) || ! isset($salida[$claveEsperada])) {
+            Log::error('Falló el análisis del tallo', [
+                'codigo' => $proceso->exitCode(),
+                'error' => $proceso->errorOutput(),
+            ]);
+
+            throw new RuntimeException('No se pudo analizar la imagen.');
+        }
+
+        return $salida;
     }
 
     /**
