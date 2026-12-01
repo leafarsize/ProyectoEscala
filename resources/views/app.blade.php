@@ -30,7 +30,7 @@
             }
         </style>
 
-        <link rel="icon" href="/images/cana-favicon.svg?v=2" type="image/svg+xml" sizes="any">
+        <link rel="icon" href="/images/cana-favicon.svg?v=3" type="image/svg+xml" sizes="any">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         @fonts
@@ -38,7 +38,7 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            <title>{{ config('app.name', 'Proyecto Escala') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

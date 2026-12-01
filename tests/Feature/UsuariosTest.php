@@ -6,6 +6,7 @@ use App\Enums\Rol;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 /**
@@ -120,12 +121,22 @@ class UsuariosTest extends TestCase
 
     // ---------- Ya no hay autoservicio de contraseña ----------
 
-    public function test_el_login_ya_no_ofrece_recuperar_la_contrasena()
+    /**
+     * El enlace de recuperación vive en React y el proyecto no usa SSR, así que el HTML
+     * del servidor no trae ningún texto de la interfaz: comprobarlo con assertSee /
+     * assertDontSee no probaba nada. Lo que sí se puede afirmar aquí es que el login
+     * responde y monta su componente; que la recuperación no exista lo cubre de verdad
+     * la prueba de las rutas, abajo.
+     *
+     * Antes se afirmaba assertSee('Iniciar sesión'), que solo pasa con el dev server de
+     * Vite corriendo: ese título lo resuelve <x-inertia::head> desde Login.layout, y con
+     * los assets compilados cae al nombre de la aplicación.
+     */
+    public function test_el_login_carga_sin_autoservicio_de_contrasena()
     {
         $this->get(route('login'))
             ->assertOk()
-            ->assertSee('Iniciar sesión')
-            ->assertDontSee('Olvidaste tu contraseña', escape: false);
+            ->assertInertia(fn (Assert $page) => $page->component('auth/login'));
     }
 
     public function test_las_rutas_de_recuperacion_por_correo_ya_no_existen()

@@ -6,7 +6,10 @@ export default function Resultados() {
     return (
         <>
             <Head title="Mis resultados" />
-            <div className="flex h-full flex-1 flex-col gap-4 p-5 md:p-8">
+            <div
+                data-asistente="productor-resultados"
+                className="flex h-full flex-1 flex-col gap-4 p-5 md:p-8"
+            >
                 <Heading
                     as="h1"
                     title="Mis resultados"

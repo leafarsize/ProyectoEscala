@@ -1,12 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import {
-    ArrowRight,
-    FileSpreadsheet,
-    Pencil,
-    ScanLine,
-    Trash2,
-    Undo2,
-} from 'lucide-react';
+import { FileSpreadsheet, Pencil, ScanLine, Trash2, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import TratamientoController from '@/actions/App/Http/Controllers/TratamientoController';
@@ -18,6 +11,7 @@ import {
 } from '@/components/escaneo-detalle';
 import type { EscaneoVista } from '@/components/escaneo-detalle';
 import Heading from '@/components/heading';
+import { EtiquetaCampo } from '@/components/info-ayuda';
 import InputError from '@/components/input-error';
 import { Seccion } from '@/components/seccion';
 import { Badge } from '@/components/ui/badge';
@@ -36,7 +30,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { cn } from '@/lib/utils';
+import { cn, diasEntreFechas, validarRangoFechas } from '@/lib/utils';
 import { create } from '@/routes/escaneo';
 import { destroy as destroyEscaneo } from '@/routes/laboratorio/escaneos';
 import {
@@ -59,6 +53,10 @@ type Tratamiento = {
     responsable: string;
     productor: string | null;
     notas: string | null;
+    /** Daño promedio de todos los tallos; null si aún no hay ninguno */
+    promedio: number | null;
+    /** Desviación estándar muestral; null con menos de dos tallos */
+    desviacion: number | null;
     puede_agregar: boolean;
     puede_editar: boolean;
     puede_eliminar: boolean;
@@ -83,13 +81,6 @@ export default function DetalleTratamiento({
     const [editando, setEditando] = useState(false);
     // Índice del escaneo que se está por descartar, para confirmar antes de borrarlo
     const [porDescartar, setPorDescartar] = useState<number | null>(null);
-    const inicial = escaneos[0];
-    const ultimo = escaneos[escaneos.length - 1];
-    const cambio =
-        inicial && ultimo && escaneos.length > 1
-            ? ultimo.porcentaje - inicial.porcentaje
-            : null;
-
     return (
         <>
             <Head title={t.nombre} />
@@ -122,7 +113,11 @@ export default function DetalleTratamiento({
 
                     <div className="flex flex-wrap items-center gap-2">
                         {escaneos.length > 0 && (
-                            <Button variant="outline" asChild>
+                            <Button
+                                variant="outline"
+                                asChild
+                                data-asistente="detalle-exportar"
+                            >
                                 <a
                                     href={exportarDetalle.url({
                                         tratamiento: t.id,
@@ -135,7 +130,10 @@ export default function DetalleTratamiento({
                             </Button>
                         )}
                         {t.puede_agregar && (
-                            <Button asChild>
+                            <Button
+                                asChild
+                                data-asistente="detalle-agregar-escaneo"
+                            >
                                 <Link
                                     href={create({
                                         query: { tratamiento: t.id },
@@ -150,6 +148,7 @@ export default function DetalleTratamiento({
                             <Button
                                 variant="outline"
                                 onClick={() => setEditando(true)}
+                                data-asistente="detalle-editar"
                             >
                                 <Pencil className="size-4" />
                                 Editar
@@ -166,7 +165,10 @@ export default function DetalleTratamiento({
                 </div>
 
                 <Seccion titulo="Información del tratamiento">
-                    <div className="grid gap-4 rounded-lg border border-l-4 border-l-primary bg-card p-4 text-sm shadow-sm sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
+                    <div
+                        data-asistente="detalle-info"
+                        className="grid gap-4 rounded-lg border border-l-4 border-l-primary bg-card p-4 text-sm shadow-sm sm:grid-cols-2 sm:p-5 lg:grid-cols-4"
+                    >
                         {t.temperatura && (
                             <Dato titulo="Temperatura" valor={t.temperatura} />
                         )}
@@ -194,35 +196,26 @@ export default function DetalleTratamiento({
                         {t.productor && (
                             <Dato titulo="Productor" valor={t.productor} />
                         )}
-                        {inicial && ultimo && (
+                        {t.promedio !== null && (
                             <Dato
-                                titulo="Evolución del daño"
+                                titulo="Daño promedio"
                                 valor={
-                                    cambio === null ? (
-                                        `${ultimo.porcentaje.toFixed(1)} %`
-                                    ) : (
-                                        <span className="flex flex-wrap items-center gap-x-1.5 tabular-nums">
-                                            <span className="whitespace-nowrap">
-                                                {inicial.porcentaje.toFixed(1)}{' '}
-                                                %
-                                            </span>
-                                            <ArrowRight className="size-3.5" />
-                                            <span className="whitespace-nowrap">
-                                                {ultimo.porcentaje.toFixed(1)} %
-                                            </span>
-                                            <span
-                                                className={cn(
-                                                    'whitespace-nowrap',
-                                                    cambio > 0
-                                                        ? 'text-destructive'
-                                                        : 'text-muted-foreground',
-                                                )}
-                                            >
-                                                ({cambio > 0 ? '+' : ''}
-                                                {cambio.toFixed(1)} pts)
-                                            </span>
+                                    <span className="flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
+                                        <span className="whitespace-nowrap">
+                                            {t.promedio.toFixed(1)} %
                                         </span>
-                                    )
+                                        {t.desviacion !== null && (
+                                            <span className="whitespace-nowrap text-muted-foreground">
+                                                ± {t.desviacion.toFixed(1)}
+                                            </span>
+                                        )}
+                                        <span className="text-xs whitespace-nowrap text-muted-foreground">
+                                            en {escaneos.length}{' '}
+                                            {escaneos.length === 1
+                                                ? 'tallo'
+                                                : 'tallos'}
+                                        </span>
+                                    </span>
                                 }
                             />
                         )}
@@ -242,7 +235,10 @@ export default function DetalleTratamiento({
                             Este tratamiento todavía no tiene escaneos.
                         </p>
                     ) : (
-                        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        <ol
+                            data-asistente="detalle-escaneos"
+                            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                        >
                             {escaneos.map((e, i) => (
                                 <li key={e.id}>
                                     <TarjetaEscaneo
@@ -321,6 +317,16 @@ function FormularioTratamiento({
     temperaturas: string[];
     onCerrar: () => void;
 }) {
+    const [fechaInicio, setFechaInicio] = useState(t.fecha_inicio);
+    const [fechaFin, setFechaFin] = useState(t.fecha_fin ?? '');
+
+    const erroresFechas = validarRangoFechas(fechaInicio, fechaFin, {
+        inicioInvalida: 'Elige una fecha de inicio válida.',
+        finInvalida: 'Elige una fecha de término válida.',
+    });
+    const fechasInvalidas = Boolean(erroresFechas.inicio || erroresFechas.fin);
+    const duracionDias = diasEntreFechas(fechaInicio, fechaFin);
+
     return (
         <>
             <DialogHeader>
@@ -339,10 +345,12 @@ function FormularioTratamiento({
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-2">
-                            <Label htmlFor="editar-nombre">
-                                Nombre del tratamiento
-                            </Label>
+                        <div className="grid gap-1.5">
+                            <EtiquetaCampo
+                                htmlFor="editar-nombre"
+                                etiqueta="Nombre del tratamiento"
+                                ayuda="Identifica el ensayo o lote para distinguirlo en el historial y al comparar."
+                            />
                             <Input
                                 id="editar-nombre"
                                 name="nombre"
@@ -353,41 +361,82 @@ function FormularioTratamiento({
                             <InputError message={errors.nombre} />
                         </div>
 
-                        <div className="grid gap-5 sm:grid-cols-2">
-                            <div className="grid gap-2">
-                                <Label htmlFor="editar-fecha-inicio">
-                                    Fecha de inicio
-                                </Label>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-1.5">
+                                <EtiquetaCampo
+                                    htmlFor="editar-fecha-inicio"
+                                    etiqueta="Fecha de inicio"
+                                    ayuda="Día en que inició la incubación."
+                                />
                                 <Input
                                     id="editar-fecha-inicio"
                                     name="fecha_inicio"
                                     type="date"
-                                    defaultValue={t.fecha_inicio}
+                                    value={fechaInicio}
+                                    max={fechaFin || undefined}
+                                    aria-invalid={
+                                        Boolean(
+                                            erroresFechas.inicio ||
+                                            errors.fecha_inicio,
+                                        ) || undefined
+                                    }
+                                    onChange={(e) =>
+                                        setFechaInicio(e.target.value)
+                                    }
                                     required
                                 />
-                                <InputError message={errors.fecha_inicio} />
+                                <InputError
+                                    message={
+                                        erroresFechas.inicio ??
+                                        errors.fecha_inicio
+                                    }
+                                />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="editar-fecha-fin">
-                                    Fecha de término
-                                </Label>
+                            <div className="grid gap-1.5">
+                                <EtiquetaCampo
+                                    htmlFor="editar-fecha-fin"
+                                    etiqueta="Fecha de término"
+                                    ayuda="Día de cierre o evaluación (opcional)."
+                                />
                                 <Input
                                     id="editar-fecha-fin"
                                     name="fecha_fin"
                                     type="date"
-                                    min={t.fecha_inicio}
-                                    defaultValue={t.fecha_fin ?? ''}
+                                    min={fechaInicio || undefined}
+                                    value={fechaFin}
+                                    aria-invalid={
+                                        Boolean(
+                                            erroresFechas.fin ||
+                                            errors.fecha_fin,
+                                        ) || undefined
+                                    }
+                                    onChange={(e) =>
+                                        setFechaFin(e.target.value)
+                                    }
                                 />
-                                <InputError message={errors.fecha_fin} />
+                                <InputError
+                                    message={
+                                        erroresFechas.fin ?? errors.fecha_fin
+                                    }
+                                />
                             </div>
+
+                            {duracionDias !== null && (
+                                <p className="text-xs text-muted-foreground sm:col-span-2">
+                                    Duración calculada: {duracionDias}{' '}
+                                    {duracionDias === 1 ? 'día' : 'días'}.
+                                </p>
+                            )}
                         </div>
 
                         <div className="grid gap-5 sm:grid-cols-2">
-                            <div className="grid gap-2">
-                                <Label htmlFor="editar-temperatura">
-                                    Temperatura
-                                </Label>
+                            <div className="grid gap-1.5">
+                                <EtiquetaCampo
+                                    htmlFor="editar-temperatura"
+                                    etiqueta="Temperatura"
+                                    ayuda="Temperatura de incubación del ensayo."
+                                />
                                 <select
                                     id="editar-temperatura"
                                     name="temperatura"
@@ -407,8 +456,12 @@ function FormularioTratamiento({
                                 <InputError message={errors.temperatura} />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="editar-estado">Estado</Label>
+                            <div className="grid gap-1.5">
+                                <EtiquetaCampo
+                                    htmlFor="editar-estado"
+                                    etiqueta="Estado"
+                                    ayuda="Controla si se pueden agregar más tallos."
+                                />
                                 <select
                                     id="editar-estado"
                                     name="estado"
@@ -427,7 +480,7 @@ function FormularioTratamiento({
                             </div>
                         </div>
 
-                        <div className="grid gap-2">
+                        <div className="grid gap-1.5">
                             <Label htmlFor="editar-notas">Notas</Label>
                             <textarea
                                 id="editar-notas"
@@ -449,7 +502,10 @@ function FormularioTratamiento({
                             >
                                 Cancelar
                             </Button>
-                            <Button type="submit" disabled={processing}>
+                            <Button
+                                type="submit"
+                                disabled={processing || fechasInvalidas}
+                            >
                                 {processing && <Spinner />}
                                 Guardar cambios
                             </Button>
@@ -553,7 +609,7 @@ function BotonEliminar({
     return (
         <Dialog open={abierto} onOpenChange={setAbierto}>
             <DialogTrigger asChild>
-                <Button variant="destructive">
+                <Button variant="destructive" data-asistente="detalle-eliminar">
                     <Trash2 />
                     Eliminar
                 </Button>

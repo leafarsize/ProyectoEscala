@@ -38,6 +38,15 @@ class EscaneoController extends Controller
         $tratamientos = $puedeGuardar
             ? Tratamiento::visiblesPara($usuario)
                 ->where('estado', Tratamiento::ABIERTO)
+                ->addSelect([
+                    'ultimo_numero_cana' => Escaneo::query()
+                        ->select('numero_cana')
+                        ->whereColumn('escaneos.tratamiento_id', 'tratamientos.id')
+                        ->whereNotNull('numero_cana')
+                        ->where('numero_cana', '<>', '')
+                        ->latest('id')
+                        ->limit(1),
+                ])
                 ->withCount('escaneos')
                 ->latest()
                 ->get()
@@ -47,6 +56,7 @@ class EscaneoController extends Controller
                     'variedad' => $t->variedad,
                     'lote' => $t->lote,
                     'escaneos' => $t->escaneos_count,
+                    'ultimo_numero_cana' => $t->getAttribute('ultimo_numero_cana'),
                 ])
             : collect();
 
@@ -92,8 +102,16 @@ class EscaneoController extends Controller
             }
         }
 
+        // getRealPath() devuelve false si el archivo temporal ya no está en disco; ahí
+        // no hay máscara que aplicar, así que se mide como si no se hubiera enviado.
+        $rutaMascara = $request->file('mascara')?->getRealPath() ?: null;
+
         try {
-            $resultado = $analizador->analizar($foto->getRealPath());
+            if ($request->boolean('revisar')) {
+                return response()->json($analizador->mapaDeRevision($foto->getRealPath()));
+            }
+
+            $resultado = $analizador->analizar($foto->getRealPath(), $rutaMascara);
         } catch (FotoNoValida $e) {
             // Sirve para calibrar los umbrales de analizar_tallo.py con fotos reales
             Log::info('Foto rechazada por el análisis', [

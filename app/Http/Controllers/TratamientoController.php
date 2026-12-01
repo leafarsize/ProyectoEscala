@@ -7,7 +7,10 @@ use App\Http\Requests\ActualizarTratamientoRequest;
 use App\Models\Escaneo;
 use App\Models\Tratamiento;
 use App\Models\User;
+use App\Services\AnalizadorTallo;
 use App\Services\HistorialEscaneos;
+use App\Services\ResumenDano;
+use App\Support\RangoFechas;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -15,6 +18,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TratamientoController extends Controller
@@ -26,7 +30,8 @@ class TratamientoController extends Controller
 
     /**
      * Historial: los tratamientos que el usuario puede ver, el más reciente primero.
-     * Permite filtrar por nombre de tratamiento y nombre de laboratorista.
+     * Permite filtrar por nombre de tratamiento, nombre de laboratorista y rango
+     * de fechas de inicio.
      */
     public function index(Request $request): Response
     {
@@ -38,9 +43,11 @@ class TratamientoController extends Controller
         // único que necesita filtrar por laboratorista. Al laboratorista se le ignora.
         $esJefe = $usuario->tieneRol(Rol::JefeLaboratorio);
         $laboratorista = $esJefe ? $request->string('laboratorista')->trim()->value() : '';
+        // Rango por fecha de inicio del tratamiento, igual que en la comparación
+        $rango = RangoFechas::deRequest($request);
 
         $query = Tratamiento::visiblesPara($usuario)
-            ->with(['usuario:id,name', 'primerEscaneo', 'ultimoEscaneo.usuario:id,name'])
+            ->with(['usuario:id,name', 'ultimoEscaneo.usuario:id,name'])
             ->withCount('escaneos');
 
         if ($buscar !== '') {
@@ -51,17 +58,35 @@ class TratamientoController extends Controller
             $query->whereHas('usuario', fn ($q) => $q->where('name', 'like', "%{$laboratorista}%"));
         }
 
-        $tratamientos = $query
-            ->latest()
-            ->latest('id')
-            ->paginate(self::POR_PAGINA)
-            ->withQueryString()
-            ->through(fn (Tratamiento $t) => [
+        RangoFechas::aplicar($query, $rango);
+
+        $ordenada = $query->latest()->latest('id');
+
+        // Con "paginar=0" se ven todos de corrido: una sola página con todo lo que
+        // haya, en vez de tener que ir avanzando de 10 en 10.
+        $paginar = $request->boolean('paginar', true);
+        $porPagina = $paginar
+            ? self::POR_PAGINA
+            : max($ordenada->clone()->count(), 1);
+
+        $pagina = $ordenada->paginate($porPagina)->withQueryString();
+
+        // Los resúmenes de la página en una sola consulta, no uno por tarjeta
+        $resumenes = ResumenDano::porTratamiento(
+            collect($pagina->items())->pluck('id')->all()
+        );
+
+        $tratamientos = $pagina->through(function (Tratamiento $t) use ($resumenes): array {
+            $resumen = $resumenes[$t->id] ?? ResumenDano::vacio();
+
+            return [
                 ...$this->datos($t),
                 'escaneos' => $t->escaneos_count,
-                'porcentaje_inicial' => $t->primerEscaneo?->porcentaje,
+                'promedio' => $resumen->promedio,
+                'desviacion' => $resumen->desviacion,
                 'ultimo' => $t->ultimoEscaneo?->paraVista(),
-            ]);
+            ];
+        });
 
         // Lista de laboratoristas para sugerir en el filtro, solo para el Jefe
         $laboratoristas = $esJefe
@@ -77,9 +102,12 @@ class TratamientoController extends Controller
             'filtros' => [
                 'buscar' => $buscar,
                 'laboratorista' => $laboratorista,
+                ...$rango,
             ],
             'laboratoristas' => $laboratoristas,
             'puedeFiltrarPorLaboratorista' => $esJefe,
+            'paginar' => $paginar,
+            'porPagina' => self::POR_PAGINA,
         ]);
     }
 
@@ -97,8 +125,10 @@ class TratamientoController extends Controller
             ? $request->string('laboratorista')->trim()->value()
             : '';
 
+        $rango = RangoFechas::deRequest($request);
+
         $query = Tratamiento::visiblesPara($usuario)
-            ->with(['usuario:id,name', 'productor:id,name', 'primerEscaneo', 'ultimoEscaneo'])
+            ->with(['usuario:id,name', 'productor:id,name'])
             ->withCount('escaneos');
 
         if ($buscar !== '') {
@@ -109,12 +139,20 @@ class TratamientoController extends Controller
             $query->whereHas('usuario', fn ($q) => $q->where('name', 'like', "%{$laboratorista}%"));
         }
 
+        RangoFechas::aplicar($query, $rango);
+
         $tratamientos = $query->latest()->get();
+        $resumenes = ResumenDano::porTratamiento($tratamientos->modelKeys());
+        $analizador = new AnalizadorTallo;
 
         $nombreArchivo = 'reporte_tratamientos_'.now()->format('Y-m-d_His').'.csv';
 
-        return response()->streamDownload(function () use ($tratamientos) {
+        return response()->streamDownload(function () use ($tratamientos, $resumenes, $analizador) {
             $salida = fopen('php://output', 'w');
+
+            if ($salida === false) {
+                throw new RuntimeException('No se pudo abrir la salida para escribir el CSV.');
+            }
 
             // BOM UTF-8 para que Microsoft Excel abra acentos y caracteres especiales automáticamente
             fprintf($salida, chr(0xEF).chr(0xBB).chr(0xBF));
@@ -123,8 +161,6 @@ class TratamientoController extends Controller
                 'ID',
                 'Tratamiento',
                 'Temperatura',
-                'Variedad',
-                'Lote',
                 'Fecha Inicio',
                 'Fecha Término',
                 'Duración (días)',
@@ -132,51 +168,32 @@ class TratamientoController extends Controller
                 'Responsable (Laboratorista)',
                 'Productor',
                 'Total Tallos',
-                'Daño Inicial (%)',
-                'Daño Actual (%)',
-                'Variación Daño (pts)',
+                'Daño Promedio (%)',
+                'Desviación Estándar',
                 'Nivel Severidad',
-                'Diagnóstico de Efectividad',
             ], escape: '\\');
 
             foreach ($tratamientos as $t) {
-                $inicial = $t->primerEscaneo?->porcentaje;
-                $ultimo = $t->ultimoEscaneo?->porcentaje;
-                $cambio = ($inicial !== null && $ultimo !== null && $t->escaneos_count > 1)
-                    ? round($ultimo - $inicial, 2)
-                    : null;
-
-                $diagnostico = 'Sin escaneos';
-                if ($t->escaneos_count === 1) {
-                    $diagnostico = 'Escaneo inicial';
-                } elseif ($t->escaneos_count > 1 && $cambio !== null) {
-                    if ($cambio <= 0) {
-                        $diagnostico = 'Funcionando (Daño contenido)';
-                    } elseif ($cambio <= 2.5) {
-                        $diagnostico = 'Efectividad moderada';
-                    } else {
-                        $diagnostico = 'No funcionando (Daño avanzando)';
-                    }
-                }
+                $resumen = $resumenes[$t->id] ?? ResumenDano::vacio();
 
                 fputcsv($salida, [
                     $t->id,
                     $t->nombre,
                     $t->temperatura ?? 'N/A',
-                    $t->variedad ?? 'N/A',
-                    $t->lote ?? 'N/A',
                     $t->fecha_inicio->format('d/m/Y'),
                     $t->fecha_fin?->format('d/m/Y') ?? 'N/A',
                     $t->duracionDias() ?? 'N/A',
                     ucfirst($t->estado),
                     $t->usuario->name,
-                    $t->productor?->name ?? 'N/A',
-                    $t->escaneos_count,
-                    $inicial !== null ? number_format($inicial, 2, '.', '').'%' : 'N/A',
-                    $ultimo !== null ? number_format($ultimo, 2, '.', '').'%' : 'N/A',
-                    $cambio !== null ? ($cambio > 0 ? "+{$cambio}" : "{$cambio}") : 'N/A',
-                    $t->ultimoEscaneo ? "Nivel {$t->ultimoEscaneo->nivel} ({$t->ultimoEscaneo->etiqueta})" : 'N/A',
-                    $diagnostico,
+                    $t->productor->name ?? 'N/A',
+                    $resumen->tallos,
+                    $resumen->promedio !== null ? number_format($resumen->promedio, 2, '.', '').'%' : 'N/A',
+                    // Con un solo tallo no hay desviación definida
+                    $resumen->desviacion !== null ? number_format($resumen->desviacion, 2, '.', '') : 'N/A',
+                    // El nivel describe el promedio del tratamiento, no su último tallo
+                    $resumen->promedio !== null
+                        ? sprintf('Nivel %d (%s)', ...array_values($analizador->clasificar($resumen->promedio)))
+                        : 'N/A',
                 ], escape: '\\');
             }
 
@@ -201,6 +218,10 @@ class TratamientoController extends Controller
         return response()->streamDownload(function () use ($tratamiento, $escaneos) {
             $salida = fopen('php://output', 'w');
 
+            if ($salida === false) {
+                throw new RuntimeException('No se pudo abrir la salida para escribir el CSV.');
+            }
+
             // BOM UTF-8
             fprintf($salida, chr(0xEF).chr(0xBB).chr(0xBF));
 
@@ -209,7 +230,7 @@ class TratamientoController extends Controller
             fputcsv($salida, ['Tratamiento', $tratamiento->nombre], escape: '\\');
             fputcsv($salida, ['Temperatura', $tratamiento->temperatura ?? 'N/A'], escape: '\\');
             fputcsv($salida, ['Responsable', $tratamiento->usuario->name], escape: '\\');
-            fputcsv($salida, ['Productor', $tratamiento->productor?->name ?? 'N/A'], escape: '\\');
+            fputcsv($salida, ['Productor', $tratamiento->productor->name ?? 'N/A'], escape: '\\');
             fputcsv($salida, ['Fecha Inicio', $tratamiento->fecha_inicio->format('d/m/Y')], escape: '\\');
             fputcsv($salida, ['Fecha Término', $tratamiento->fecha_fin?->format('d/m/Y') ?? 'N/A'], escape: '\\');
             fputcsv($salida, ['Duración (días)', $tratamiento->duracionDias() ?? 'N/A'], escape: '\\');
@@ -260,11 +281,17 @@ class TratamientoController extends Controller
         $usuario = $request->user();
 
         $tratamiento->load(['usuario:id,name', 'productor:id,name']);
-        $escaneos = $tratamiento->escaneos()
+
+        $deTratamiento = $tratamiento->escaneos()
             ->with('usuario:id,name')
             ->oldest()
             ->oldest('id')
-            ->get()
+            ->get();
+
+        // El promedio sale de los escaneos ya cargados: no hace falta otra consulta
+        $resumen = ResumenDano::de($deTratamiento->pluck('porcentaje')->all());
+
+        $escaneos = $deTratamiento
             ->map(function (Escaneo $e) use ($tratamiento, $usuario) {
                 // El tratamiento ya está cargado: se lo pasamos para que la política no
                 // vuelva a consultarlo una vez por escaneo
@@ -283,6 +310,8 @@ class TratamientoController extends Controller
                 ...$this->datos($tratamiento),
                 'productor' => $tratamiento->productor?->name,
                 'notas' => $tratamiento->notas,
+                'promedio' => $resumen->promedio,
+                'desviacion' => $resumen->desviacion,
                 'puede_agregar' => $usuario->can('agregarEscaneo', $tratamiento),
                 'puede_editar' => $puedeEditar,
                 'puede_eliminar' => $usuario->can('delete', $tratamiento),
@@ -354,8 +383,6 @@ class TratamientoController extends Controller
      */
     private function ultimoNivel(): int
     {
-        $niveles = array_map(intval(...), array_column(Config::array('escala.niveles'), 'nivel'));
-
-        return $niveles === [] ? 0 : max($niveles);
+        return (new AnalizadorTallo)->ultimoNivel();
     }
 }

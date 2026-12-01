@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Menu, UserRound } from 'lucide-react';
+import { BotonAsistente } from '@/components/asistente-guia';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -85,11 +86,11 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                         prefetch
                         className="flex items-center gap-3"
                     >
-                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white">
+                        <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-white shadow-xs ring-1 ring-white/25">
                             <img
-                                src="/images/cana-escala.png"
+                                src="/images/logo-escala.jpg"
                                 alt=""
-                                className="h-7 w-auto"
+                                className="size-full object-cover"
                             />
                         </span>
                         <span className="text-lg font-bold">{name}</span>
@@ -114,31 +115,38 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                         ))}
                     </nav>
 
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                variant="ghost"
-                                className="ml-auto size-11 rounded-full bg-white p-0 text-tec-marino hover:bg-white/90 hover:text-tec-marino focus-visible:ring-white lg:ml-4"
-                                aria-label="Menú de usuario"
+                    <div className="ml-auto flex items-center gap-2 lg:ml-4">
+                        <BotonAsistente />
+
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    className="size-11 rounded-full bg-white p-0 text-tec-marino hover:bg-white/90 hover:text-tec-marino focus-visible:ring-white"
+                                    aria-label="Menú de usuario"
+                                    data-asistente="usuario-menu"
+                                >
+                                    <Avatar className="size-11 overflow-hidden rounded-full">
+                                        <AvatarImage
+                                            src={auth.user?.avatar}
+                                            alt={auth.user?.name}
+                                        />
+                                        <AvatarFallback className="bg-transparent">
+                                            <UserRound className="size-6 fill-current" />
+                                        </AvatarFallback>
+                                    </Avatar>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                className="w-64 overflow-hidden rounded-xl p-0"
+                                align="end"
                             >
-                                <Avatar className="size-11 overflow-hidden rounded-full">
-                                    <AvatarImage
-                                        src={auth.user?.avatar}
-                                        alt={auth.user?.name}
-                                    />
-                                    <AvatarFallback className="bg-transparent">
-                                        <UserRound className="size-6 fill-current" />
-                                    </AvatarFallback>
-                                </Avatar>
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            className="w-64 overflow-hidden rounded-xl p-0"
-                            align="end"
-                        >
-                            {auth.user && <UserMenuContent user={auth.user} />}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                                {auth.user && (
+                                    <UserMenuContent user={auth.user} />
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
                 </div>
             </header>
             {breadcrumbs.length > 1 && (

@@ -26,7 +26,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
-import { cn } from '@/lib/utils';
+import { cn, normalizarTexto } from '@/lib/utils';
 import {
     create as rutaCrear,
     destroy,
@@ -71,14 +71,6 @@ function iniciales(nombre: string): string {
         .join('');
 }
 
-/** Quita acentos y pasa a minúsculas, para que "perez" encuentre "Pérez". */
-function normalizar(texto: string): string {
-    return texto
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-}
-
 export default function Usuarios({
     usuarios,
     roles,
@@ -95,13 +87,13 @@ export default function Usuarios({
     // La lista llega completa desde el servidor, así que filtramos en el
     // cliente: el resultado es inmediato y no hace falta otra petición.
     const usuariosFiltrados = useMemo(() => {
-        const termino = normalizar(buscar.trim());
+        const termino = normalizarTexto(buscar.trim());
 
         return usuarios.filter((usuario) => {
             const coincideTexto =
                 termino === '' ||
-                normalizar(usuario.name).includes(termino) ||
-                normalizar(usuario.email).includes(termino);
+                normalizarTexto(usuario.name).includes(termino) ||
+                normalizarTexto(usuario.email).includes(termino);
 
             return coincideTexto && (rol === '' || usuario.rol === rol);
         });
@@ -126,7 +118,7 @@ export default function Usuarios({
                         title="Usuarios"
                         description="Toca una fila para editar la cuenta, cambiar el rol, asignarle una contraseña nueva o eliminarla."
                     />
-                    <Button asChild>
+                    <Button asChild data-asistente="usuarios-nuevo">
                         <Link href={rutaCrear()}>
                             <UserPlus />
                             Nuevo usuario
@@ -148,6 +140,7 @@ export default function Usuarios({
                                             setBuscar(evento.target.value)
                                         }
                                         placeholder="Buscar por nombre o correo..."
+                                        data-asistente="usuarios-buscar"
                                         className="pr-9 pl-9"
                                     />
                                     {buscar && (
@@ -172,7 +165,10 @@ export default function Usuarios({
                                             )
                                         }
                                     >
-                                        <SelectTrigger className="w-full">
+                                        <SelectTrigger
+                                            data-asistente="usuarios-filtro-rol"
+                                            className="w-full"
+                                        >
                                             <div className="flex items-center gap-2 truncate">
                                                 <Users className="size-4 text-muted-foreground" />
                                                 <SelectValue placeholder="Todos los roles" />
@@ -217,7 +213,10 @@ export default function Usuarios({
                     />
                 ) : (
                     <>
-                        <Card className="overflow-hidden py-0">
+                        <Card
+                            data-asistente="usuarios-tabla"
+                            className="overflow-hidden py-0"
+                        >
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>

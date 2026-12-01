@@ -3,6 +3,7 @@ import {
     Camera,
     FlaskConical,
     ImageUp,
+    LogOut,
     Plus,
     RotateCcw,
     ScanLine,
@@ -12,14 +13,18 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent, ReactNode } from 'react';
 import { toast } from 'sonner';
+import { ComboboxTratamiento } from '@/components/combobox-tratamiento';
+import { EditorMascara } from '@/components/editor-mascara';
+import type { RevisionMascara } from '@/components/editor-mascara';
 import { NivelBadge } from '@/components/escaneo-detalle';
+import type { NivelSeveridad } from '@/components/escaneo-detalle';
 import Heading from '@/components/heading';
+import { EtiquetaCampo } from '@/components/info-ayuda';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -32,15 +37,10 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { VisorCamara } from '@/components/visor-camara';
 import { reducirImagen } from '@/lib/reducir-imagen';
 import { reproducirSonidoExito, reproducirSonidoFallo } from '@/lib/sonidos';
-import { cn } from '@/lib/utils';
+import { cn, diasEntreFechas, validarRangoFechas } from '@/lib/utils';
+import { dashboard } from '@/routes';
 import { analizar, create } from '@/routes/escaneo';
 import { show as verTratamiento } from '@/routes/laboratorio/tratamientos';
-
-type Nivel = {
-    nivel: number;
-    etiqueta: string;
-    hasta: number | null;
-};
 
 type Resultado = {
     porcentaje: number;
@@ -60,10 +60,12 @@ type TratamientoOpcion = {
     variedad: string | null;
     lote: string | null;
     escaneos: number;
+    ultimo_numero_cana: string | null;
 };
 
 type DatosEscaneo = {
     imagen: File | null;
+    mascara?: File;
     tratamiento_id: string;
     nombre: string;
     temperatura: string;
@@ -87,6 +89,25 @@ type Condiciones = {
 };
 
 const FORMATOS = 'image/jpeg,image/png,image/webp';
+const MAX_NUMERO_CANA = 50;
+
+function sugerirNumeroCana(anterior?: string | null): string {
+    const numero = anterior?.trim() ?? '';
+    const digitos = numero.match(/\d+$/)?.[0];
+
+    if (!digitos) {
+        return '';
+    }
+
+    const prefijo = numero.slice(0, -digitos.length);
+    const siguiente = String(BigInt(digitos) + 1n).padStart(
+        digitos.length,
+        '0',
+    );
+    const sugerencia = prefijo + siguiente;
+
+    return sugerencia.length <= MAX_NUMERO_CANA ? sugerencia : '';
+}
 
 export default function Escanear({
     maxKb,
@@ -97,26 +118,30 @@ export default function Escanear({
     condiciones,
 }: {
     maxKb: number;
-    niveles: Nivel[];
+    niveles: NivelSeveridad[];
     puedeGuardar: boolean;
     tratamientos: TratamientoOpcion[];
     tratamientoInicial: number | null;
     condiciones: Condiciones;
 }) {
-    const http = useHttp<DatosEscaneo, Resultado>({
+    const http = useHttp<DatosEscaneo, Resultado | RevisionMascara>({
         imagen: null,
         tratamiento_id: tratamientoInicial ? String(tratamientoInicial) : '',
         nombre: '',
         temperatura: condiciones.temperatura,
         fecha_inicio: condiciones.fecha_inicio,
         fecha_fin: condiciones.fecha_fin,
-        numero_cana: '',
+        numero_cana: sugerirNumeroCana(
+            tratamientos.find((t) => t.id === tratamientoInicial)
+                ?.ultimo_numero_cana,
+        ),
     });
     const [modo, setModo] = useState<Modo>(
         tratamientoInicial ? 'existente' : 'nuevo',
     );
     const [vistaPrevia, setVistaPrevia] = useState<string | null>(null);
     const [resultado, setResultado] = useState<Resultado | null>(null);
+    const [revision, setRevision] = useState<RevisionMascara | null>(null);
     const [errorServidor, setErrorServidor] = useState<string | null>(null);
     const [visorCamaraAbierto, setVisorCamaraAbierto] = useState(false);
 
@@ -149,9 +174,13 @@ export default function Escanear({
             'fecha_inicio',
             'fecha_fin',
         );
-        // En un tratamiento nuevo no se envía tratamiento_id
         if (nuevo === 'nuevo') {
-            http.setData('tratamiento_id', '');
+            http.setData((datos) => ({
+                ...datos,
+                tratamiento_id: '',
+                numero_cana: '',
+            }));
+            http.clearErrors('numero_cana');
         }
     };
 
@@ -165,6 +194,7 @@ export default function Escanear({
     }, [vistaPrevia]);
 
     const elegirFoto = async (original: File) => {
+        setRevision(null);
         setResultado(null);
         setErrorServidor(null);
         http.clearErrors();
@@ -204,6 +234,7 @@ export default function Escanear({
     };
 
     const quitarFoto = () => {
+        setRevision(null);
         setResultado(null);
         setVistaPrevia(null);
         setErrorServidor(null);
@@ -225,8 +256,7 @@ export default function Escanear({
                 ...http.data,
                 imagen: null,
                 tratamiento_id: String(tratamiento.id),
-                // El siguiente escaneo es otro tallo
-                numero_cana: '',
+                numero_cana: sugerirNumeroCana(http.data.numero_cana),
             });
             setModo('existente');
         } else {
@@ -243,7 +273,25 @@ export default function Escanear({
         }
     };
 
-    const analizarTallo = async () => {
+    const validarFechasEnCliente = (inicio: string, fin: string): boolean => {
+        const errores = validarRangoFechas(inicio, fin, {
+            inicioInvalida: 'Elige una fecha de inicio válida.',
+            finInvalida: 'Elige una fecha de término válida.',
+        });
+
+        http.clearErrors('fecha_inicio', 'fecha_fin');
+
+        if (errores.inicio) {
+            http.setError('fecha_inicio', errores.inicio);
+        }
+        if (errores.fin) {
+            http.setError('fecha_fin', errores.fin);
+        }
+
+        return !errores.inicio && !errores.fin;
+    };
+
+    const analizarTallo = async (mascara?: File) => {
         setErrorServidor(null);
 
         if (puedeGuardar && modo === 'existente' && !http.data.tratamiento_id) {
@@ -252,11 +300,27 @@ export default function Escanear({
             return;
         }
 
+        if (
+            puedeGuardar &&
+            modo === 'nuevo' &&
+            !validarFechasEnCliente(http.data.fecha_inicio, http.data.fecha_fin)
+        ) {
+            return;
+        }
+
         try {
+            http.transform((datos) =>
+                mascara ? { ...datos, mascara } : { ...datos, revisar: 1 },
+            );
             // Los errores de validación (422) quedan en http.errors
             const respuesta = await http.submit(analizar());
 
             if (respuesta) {
+                if ('mapa_revision' in respuesta) {
+                    setRevision(respuesta);
+                    return;
+                }
+                setRevision(null);
                 setResultado(respuesta);
 
                 if (respuesta.tratamiento) {
@@ -269,6 +333,7 @@ export default function Escanear({
             // Se conserva la foto para poder reintentar
             const estado = (error as { response?: { status: number } }).response
                 ?.status;
+            if (estado === 422) return;
             // SyntaxError = el servidor respondió algo que no es JSON (p. ej. un warning de PHP)
             const sinConexion = !estado && !(error instanceof SyntaxError);
 
@@ -308,6 +373,39 @@ export default function Escanear({
                                 onModo={cambiarModo}
                                 datos={http.data}
                                 onCambio={(campo, valor) => {
+                                    if (campo === 'tratamiento_id') {
+                                        const seleccionado = tratamientos.find(
+                                            (t) => String(t.id) === valor,
+                                        );
+                                        http.setData((datos) => ({
+                                            ...datos,
+                                            tratamiento_id: valor,
+                                            numero_cana: sugerirNumeroCana(
+                                                seleccionado?.ultimo_numero_cana,
+                                            ),
+                                        }));
+                                        http.clearErrors(campo, 'numero_cana');
+                                        return;
+                                    }
+                                    if (
+                                        campo === 'fecha_inicio' ||
+                                        campo === 'fecha_fin'
+                                    ) {
+                                        const siguienteInicio =
+                                            campo === 'fecha_inicio'
+                                                ? valor
+                                                : http.data.fecha_inicio;
+                                        const siguienteFin =
+                                            campo === 'fecha_fin'
+                                                ? valor
+                                                : http.data.fecha_fin;
+                                        http.setData(campo, valor);
+                                        validarFechasEnCliente(
+                                            siguienteInicio,
+                                            siguienteFin,
+                                        );
+                                        return;
+                                    }
                                     http.setData(campo, valor);
                                     http.clearErrors(campo);
                                 }}
@@ -319,7 +417,16 @@ export default function Escanear({
                         )}
                         <Card>
                             <CardContent className="flex flex-col gap-4">
-                                {vistaPrevia ? (
+                                {revision ? (
+                                    <EditorMascara
+                                        revision={revision}
+                                        niveles={niveles}
+                                        ocupado={http.processing}
+                                        puedeGuardar={puedeGuardar}
+                                        onConfirmar={analizarTallo}
+                                        onVolver={() => setRevision(null)}
+                                    />
+                                ) : vistaPrevia ? (
                                     <VistaPrevia
                                         src={vistaPrevia}
                                         analizando={http.processing}
@@ -339,6 +446,7 @@ export default function Escanear({
                                 )}
 
                                 <InputError message={http.errors.imagen} />
+                                <InputError message={http.errors.mascara} />
 
                                 {errorServidor && (
                                     <Alert variant="destructive">
@@ -348,11 +456,12 @@ export default function Escanear({
                                     </Alert>
                                 )}
 
-                                {vistaPrevia && (
+                                {vistaPrevia && !revision && (
                                     <Button
                                         size="lg"
                                         disabled={http.processing}
-                                        onClick={analizarTallo}
+                                        onClick={() => analizarTallo()}
+                                        data-asistente="escanear-analizar"
                                     >
                                         {http.processing ? (
                                             <Spinner />
@@ -399,7 +508,7 @@ function SeccionTratamiento({
     onModo: (modo: Modo) => void;
     datos: DatosEscaneo;
     onCambio: (
-        campo: Exclude<keyof DatosEscaneo, 'imagen'>,
+        campo: Exclude<keyof DatosEscaneo, 'imagen' | 'mascara'>,
         valor: string,
     ) => void;
     errores: Partial<Record<keyof DatosEscaneo, string>>;
@@ -407,8 +516,10 @@ function SeccionTratamiento({
     condiciones: Condiciones;
     deshabilitado: boolean;
 }) {
+    const duracionDias = diasEntreFechas(datos.fecha_inicio, datos.fecha_fin);
+
     return (
-        <Card>
+        <Card data-asistente="escanear-formulario">
             <CardContent className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
@@ -421,6 +532,7 @@ function SeccionTratamiento({
                         size="sm"
                         value={modo}
                         disabled={deshabilitado}
+                        data-asistente="escanear-modo"
                         onValueChange={(valor) =>
                             valor && onModo(valor as Modo)
                         }
@@ -441,16 +553,19 @@ function SeccionTratamiento({
                 {modo === 'nuevo' ? (
                     <>
                         <p className="text-sm text-muted-foreground">
-                            Este escaneo inicia un tratamiento nuevo.
+                            Este escaneo inicia un tratamiento nuevo. Completa
+                            los datos del ensayo para identificarlo y compararlo
+                            después.
                         </p>
                         <Campo
                             id="nombre"
                             etiqueta="Nombre del tratamiento"
+                            ayuda="Identifica el ensayo o lote (p. ej. variedad, hongo, dosis o testigo)."
                             error={errores.nombre}
                         >
                             <Input
                                 id="nombre"
-                                placeholder="Ej. M. guilliermondii lote 3, o Testigo"
+                                placeholder="Ej. Tratamiento A"
                                 value={datos.nombre}
                                 maxLength={255}
                                 disabled={deshabilitado}
@@ -464,13 +579,19 @@ function SeccionTratamiento({
                             <Campo
                                 id="fecha_inicio"
                                 etiqueta="Fecha de inicio"
+                                ayuda="Día en que comenzó la incubación o el tratamiento."
                                 error={errores.fecha_inicio}
                             >
                                 <Input
                                     id="fecha_inicio"
                                     type="date"
+                                    max={datos.fecha_fin || undefined}
                                     value={datos.fecha_inicio}
                                     disabled={deshabilitado}
+                                    aria-invalid={
+                                        Boolean(errores.fecha_inicio) ||
+                                        undefined
+                                    }
                                     onChange={(e) =>
                                         onCambio('fecha_inicio', e.target.value)
                                     }
@@ -480,6 +601,7 @@ function SeccionTratamiento({
                             <Campo
                                 id="fecha_fin"
                                 etiqueta="Fecha de término"
+                                ayuda="Día en que finaliza o se evalúa la incubación (opcional; igual o posterior al inicio)."
                                 error={errores.fecha_fin}
                             >
                                 <Input
@@ -488,16 +610,29 @@ function SeccionTratamiento({
                                     min={datos.fecha_inicio || undefined}
                                     value={datos.fecha_fin}
                                     disabled={deshabilitado}
+                                    aria-invalid={
+                                        Boolean(errores.fecha_fin) || undefined
+                                    }
                                     onChange={(e) =>
                                         onCambio('fecha_fin', e.target.value)
                                     }
                                 />
                             </Campo>
+
+                            {(duracionDias !== null ||
+                                (datos.fecha_inicio && !datos.fecha_fin)) && (
+                                <p className="text-xs text-muted-foreground sm:col-span-2">
+                                    {duracionDias !== null
+                                        ? `Duración de incubación: ${duracionDias} ${duracionDias === 1 ? 'día' : 'días'}.`
+                                        : 'Sin fecha de término definida (puedes asignarla después al editar el tratamiento).'}
+                                </p>
+                            )}
                         </div>
 
                         <Campo
                             id="temperatura"
                             etiqueta="Temperatura"
+                            ayuda="Temperatura controlada durante la incubación del ensayo."
                             error={errores.temperatura}
                         >
                             <ListaOpciones
@@ -515,46 +650,32 @@ function SeccionTratamiento({
                     <Campo
                         id="tratamiento"
                         etiqueta="Agregar el escaneo al tratamiento"
+                        ayuda="Usa el buscador para encontrar un tratamiento abierto por nombre, variedad o lote."
                         error={errores.tratamiento_id}
                     >
-                        <Select
-                            value={datos.tratamiento_id || undefined}
-                            disabled={deshabilitado}
-                            onValueChange={(valor) =>
+                        <ComboboxTratamiento
+                            id="tratamiento"
+                            valor={datos.tratamiento_id}
+                            opciones={tratamientos}
+                            deshabilitado={deshabilitado}
+                            onCambio={(valor) =>
                                 onCambio('tratamiento_id', valor)
                             }
-                        >
-                            <SelectTrigger id="tratamiento" className="w-full">
-                                <SelectValue placeholder="Elige un tratamiento abierto" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {tratamientos.map((t) => (
-                                    <SelectItem key={t.id} value={String(t.id)}>
-                                        {[t.nombre, t.variedad, t.lote]
-                                            .filter(Boolean)
-                                            .join(' · ')}{' '}
-                                        ({t.escaneos}{' '}
-                                        {t.escaneos === 1
-                                            ? 'escaneo'
-                                            : 'escaneos'}
-                                        )
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        />
                     </Campo>
                 )}
 
-                {/* Cada foto es un tallo distinto, así que se pide en los dos modos */}
                 <Campo
                     id="numero_cana"
                     etiqueta="Número de caña"
+                    ayuda="Etiqueta del tallo analizado dentro del tratamiento (se sugiere el siguiente número al agregar otro)."
                     error={errores.numero_cana}
                 >
                     <Input
                         id="numero_cana"
+                        placeholder="Ej. Caña 1"
                         value={datos.numero_cana}
-                        maxLength={50}
+                        maxLength={MAX_NUMERO_CANA}
                         disabled={deshabilitado}
                         onChange={(e) =>
                             onCambio('numero_cana', e.target.value)
@@ -605,19 +726,24 @@ function ListaOpciones({
 function Campo({
     id,
     etiqueta,
+    ayuda,
     error,
     className,
     children,
 }: {
     id: string;
     etiqueta: string;
+    ayuda?: string;
     error?: string;
     className?: string;
     children: ReactNode;
 }) {
     return (
-        <div className={cn('grid gap-2', className)}>
-            <Label htmlFor={id}>{etiqueta}</Label>
+        <div
+            data-asistente-campo={id}
+            className={cn('grid gap-1.5', className)}
+        >
+            <EtiquetaCampo htmlFor={id} etiqueta={etiqueta} ayuda={ayuda} />
             {children}
             <InputError message={error} />
         </div>
@@ -663,6 +789,7 @@ function ZonaFoto({
                     type="button"
                     size="lg"
                     onClick={onAbrirCamara}
+                    data-asistente="escanear-camara-marco"
                     className="h-16 w-full rounded-xl font-semibold"
                 >
                     <Camera className="size-5" />
@@ -674,6 +801,7 @@ function ZonaFoto({
                     variant="outline"
                     size="lg"
                     onClick={() => inputNativaDirectoRef.current?.click()}
+                    data-asistente="escanear-camara-nativa"
                     className="h-16 w-full rounded-xl"
                 >
                     <Smartphone className="size-5" />
@@ -693,6 +821,8 @@ function ZonaFoto({
 
             {/* Zona para elegir archivo o arrastrar */}
             <label
+                tabIndex={0}
+                data-asistente="escanear-subir-imagen"
                 onDragOver={(e) => {
                     e.preventDefault();
                     setArrastrando(true);
@@ -701,7 +831,7 @@ function ZonaFoto({
                 onDrop={alSoltar}
                 className={cn(
                     'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors',
-                    'focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-muted/50',
+                    'focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                     arrastrando
                         ? 'border-foreground bg-muted/50'
                         : 'border-muted-foreground/25',
@@ -760,7 +890,10 @@ function VistaPrevia({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="relative overflow-hidden rounded-xl bg-muted">
+            <div
+                data-asistente="escanear-vista-previa"
+                className="relative overflow-hidden rounded-xl bg-muted"
+            >
                 <img
                     src={src}
                     alt="Vista previa del tallo"
@@ -780,6 +913,7 @@ function VistaPrevia({
                         variant="secondary"
                         size="sm"
                         onClick={onQuitar}
+                        data-asistente="escanear-quitar-foto"
                         className="absolute top-3 right-3 shadow-sm"
                     >
                         <X />
@@ -854,7 +988,7 @@ function VistaResultado({
 }: {
     resultado: Resultado;
     original: string;
-    niveles: Nivel[];
+    niveles: NivelSeveridad[];
     onNuevo: (mismoTratamiento: boolean) => void;
 }) {
     const [vista, setVista] = useState<'lesiones' | 'original'>('lesiones');
@@ -863,7 +997,10 @@ function VistaResultado({
     return (
         <Card>
             <CardContent className="flex flex-col gap-8">
-                <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-8">
+                <div
+                    data-asistente="resultado-medidor"
+                    className="flex flex-col items-center gap-6 sm:flex-row sm:gap-8"
+                >
                     <Medidor porcentaje={resultado.porcentaje} />
 
                     <div className="flex w-full flex-col gap-4 text-center sm:text-left">
@@ -896,6 +1033,7 @@ function VistaResultado({
                             variant="outline"
                             size="sm"
                             value={vista}
+                            data-asistente="resultado-vista"
                             onValueChange={(valor) =>
                                 valor && setVista(valor as typeof vista)
                             }
@@ -944,7 +1082,10 @@ function VistaResultado({
                             </Link>
                             .
                         </p>
-                        <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+                        <div
+                            data-asistente="resultado-acciones"
+                            className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center"
+                        >
                             <Button size="lg" onClick={() => onNuevo(true)}>
                                 <Plus />
                                 Otro escaneo de este tratamiento
@@ -957,6 +1098,12 @@ function VistaResultado({
                                 <RotateCcw />
                                 Nuevo tratamiento
                             </Button>
+                            <Button variant="ghost" size="lg" asChild>
+                                <Link href={dashboard()}>
+                                    <LogOut />
+                                    Salir
+                                </Link>
+                            </Button>
                         </div>
                     </div>
                 ) : (
@@ -964,15 +1111,25 @@ function VistaResultado({
                         <p className="text-center text-xs text-muted-foreground">
                             Análisis rápido: este resultado no se guarda.
                         </p>
-                        <Button
-                            variant="outline"
-                            size="lg"
-                            onClick={() => onNuevo(false)}
-                            className="sm:self-center"
+                        <div
+                            data-asistente="resultado-acciones"
+                            className="flex flex-col gap-2 sm:flex-row sm:justify-center"
                         >
-                            <RotateCcw />
-                            Escanear otro tallo
-                        </Button>
+                            <Button
+                                variant="outline"
+                                size="lg"
+                                onClick={() => onNuevo(false)}
+                            >
+                                <RotateCcw />
+                                Escanear otro tallo
+                            </Button>
+                            <Button variant="ghost" size="lg" asChild>
+                                <Link href={dashboard()}>
+                                    <LogOut />
+                                    Salir
+                                </Link>
+                            </Button>
+                        </div>
                     </>
                 )}
             </CardContent>
@@ -1023,7 +1180,7 @@ function EscalaSeveridad({
     niveles,
     actual,
 }: {
-    niveles: Nivel[];
+    niveles: NivelSeveridad[];
     actual: number;
 }) {
     return (
