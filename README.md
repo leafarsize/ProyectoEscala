@@ -20,24 +20,24 @@ El protocolo, la escala y las imágenes de referencia provienen de la tesis de N
 
 Escala diagramática de la tesis (Fig. 7.1). Cada nivel tiene un porcentaje representativo y un rango de aplicación:
 
-| Nivel | Etiqueta | % de referencia | Rango aplicado | Descripción |
-|---|---|---|---|---|
-| 0 | Sano | 0 % | < 3.5 % | Sin manchas visibles. |
-| 1 | Leve | 7 % | 3.5 – 9 % | Pequeñas lesiones iniciales de coloración tenue. |
-| 2 | Moderado bajo | 11 % | 9 – 14.5 % | Aumento en la extensión de las manchas, con coloración clara. |
-| 3 | Moderado alto | 18 % | 14.5 – 23 % | Manchas más definidas y extendidas. |
-| 4 | Severo | 28 % | 23 – 36 % | Manchas extensas con oscurecimiento y posible hundimiento de la fibra. |
-| 5 | Muy severo | 44 % | ≥ 36 % | Necrosis con lesiones extendidas y fusión de manchas. |
+| Nivel | Etiqueta      | % de referencia | Rango aplicado | Descripción                                                            |
+| ----- | ------------- | --------------- | -------------- | ---------------------------------------------------------------------- |
+| 0     | Sano          | 0 %             | < 3.5 %        | Sin manchas visibles.                                                  |
+| 1     | Leve          | 7 %             | 3.5 – 9 %      | Pequeñas lesiones iniciales de coloración tenue.                       |
+| 2     | Moderado bajo | 11 %            | 9 – 14.5 %     | Aumento en la extensión de las manchas, con coloración clara.          |
+| 3     | Moderado alto | 18 %            | 14.5 – 23 %    | Manchas más definidas y extendidas.                                    |
+| 4     | Severo        | 28 %            | 23 – 36 %      | Manchas extensas con oscurecimiento y posible hundimiento de la fibra. |
+| 5     | Muy severo    | 44 %            | ≥ 36 %         | Necrosis con lesiones extendidas y fusión de manchas.                  |
 
 > **Los cortes entre niveles son provisionales.** La tesis define los porcentajes representativos pero no las fronteras, así que se usa el punto medio entre ellos. Están pendientes de confirmar con Natalia. Se definen en [`config/escala.php`](config/escala.php) y, si cambian, hay que actualizar también `CORTES` en [`python/evaluacion/evaluar.py`](python/evaluacion/evaluar.py).
 
 ## Roles
 
-| Rol | Puede |
-|---|---|
-| **Jefe de laboratorio** (`jefe_laboratorio`) | Todo lo del laboratorista, más el CRUD de usuarios |
-| **Laboratorista** (`laboratorista`) | Escanear, llevar sus tratamientos, comparar y exportar |
-| **Productor** (`productor`) | Escanear y ver su resultado, sin que se guarde |
+| Rol                                          | Puede                                                  |
+| -------------------------------------------- | ------------------------------------------------------ |
+| **Jefe de laboratorio** (`jefe_laboratorio`) | Todo lo del laboratorista, más el CRUD de usuarios     |
+| **Laboratorista** (`laboratorista`)          | Escanear, llevar sus tratamientos, comparar y exportar |
+| **Productor** (`productor`)                  | Escanear y ver su resultado, sin que se guarde         |
 
 Los tres roles escanean. El acceso se controla con el middleware `rol:` en [`routes/web.php`](routes/web.php).
 
@@ -96,30 +96,30 @@ Crea una cuenta por rol: `jefe@escala.test`, `laboratorista@escala.test`, `produ
 composer dev        # servidor, cola, logs y Vite a la vez
 ```
 
-| Comando | Para qué |
-|---|---|
-| `composer ci:check` | Lo mismo que corre la CI: formato, tipos PHP, tipos TS y pruebas |
-| `composer test` | Pruebas de PHPUnit (con lint y PHPStan antes) |
-| `composer lint` | Formatea con Pint |
-| `npm run check` | Revisa y formatea el frontend |
-| `npm run types:check` | Verifica los tipos de TypeScript |
-| `npm run build` | Compila para producción |
+| Comando               | Para qué                                                         |
+| --------------------- | ---------------------------------------------------------------- |
+| `composer ci:check`   | Lo mismo que corre la CI: formato, tipos PHP, tipos TS y pruebas |
+| `composer test`       | Pruebas de PHPUnit (con lint y PHPStan antes)                    |
+| `composer lint`       | Formatea con Pint                                                |
+| `npm run check`       | Revisa y formatea el frontend                                    |
+| `npm run types:check` | Verifica los tipos de TypeScript                                 |
+| `npm run build`       | Compila para producción                                          |
 
 ## Pruebas y CI
 
 Las pruebas viven en [`tests/Feature/`](tests/Feature/) y cubren autenticación, roles y acceso, escaneos, tratamientos y el CRUD de usuarios.
 
-[`.github/workflows/tests.yml`](.github/workflows/tests.yml) corre `composer ci:check` en cada *pull request*, con PHP 8.4, Node 22 y Python 3.13 instalados para que las pruebas que ejecutan el análisis real no se salten.
+[`.github/workflows/tests.yml`](.github/workflows/tests.yml) corre `composer ci:check` en cada _pull request_, con PHP 8.4, Node 22 y Python 3.13 instalados para que las pruebas que ejecutan el análisis real no se salten.
 
 ## Configuración
 
 Variables propias del proyecto, todas en [`config/escala.php`](config/escala.php):
 
-| Variable | Por defecto | Para qué |
-|---|---|---|
-| `ESCALA_PYTHON` | `python/.venv` si existe, si no `python` | Intérprete con el que Laravel ejecuta el análisis |
-| `ESCALA_TIMEOUT` | `60` | Segundos máximos por análisis |
-| `SEED_PASSWORD` | *(sin valor)* | Contraseña de las cuentas de prueba |
+| Variable         | Por defecto                              | Para qué                                          |
+| ---------------- | ---------------------------------------- | ------------------------------------------------- |
+| `ESCALA_PYTHON`  | `python/.venv` si existe, si no `python` | Intérprete con el que Laravel ejecuta el análisis |
+| `ESCALA_TIMEOUT` | `60`                                     | Segundos máximos por análisis                     |
+| `SEED_PASSWORD`  | _(sin valor)_                            | Contraseña de las cuentas de prueba               |
 
 Las imágenes se limitan a 10 MB y la ruta de análisis a 20 peticiones por minuto, porque cada una lanza un proceso de Python.
 

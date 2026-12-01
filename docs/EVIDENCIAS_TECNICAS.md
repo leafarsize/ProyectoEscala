@@ -2,14 +2,14 @@
 
 **Cómo Laravel invoca al análisis en Python, cómo se persiste el resultado y cómo se protege el acceso a las imágenes**
 
-| | |
-|---|---|
-| Proyecto | Proyecto Escala — equipo 12, Taller Full Stack (ITTepic) |
-| Versión del código | rama `dev`, commit `7645d53` |
-| Fecha de captura | 30 de noviembre de 2026, 17:43–17:51 h (hora local, UTC−7) |
-| Entorno | Windows 11 · PHP 8.4.21 (Laravel Herd) · Laravel 13.36.0 · Python 3.13.7 · OpenCV 4.14.0 · SQLite 3 |
-| Servidor usado | `php artisan serve --port=8001 --host=127.0.0.1` |
-| Cuentas usadas | `laboratorista@escala.test`, `jefe@escala.test`, `productor@escala.test` (contraseñas omitidas a propósito) |
+|                    |                                                                                                             |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Proyecto           | Proyecto Escala — equipo 12, Taller Full Stack (ITTepic)                                                    |
+| Versión del código | rama `dev`, commit `7645d53`                                                                                |
+| Fecha de captura   | 30 de noviembre de 2026, 17:43–17:51 h (hora local, UTC−7)                                                  |
+| Entorno            | Windows 11 · PHP 8.4.21 (Laravel Herd) · Laravel 13.36.0 · Python 3.13.7 · OpenCV 4.14.0 · SQLite 3         |
+| Servidor usado     | `php artisan serve --port=8001 --host=127.0.0.1`                                                            |
+| Cuentas usadas     | `laboratorista@escala.test`, `jefe@escala.test`, `productor@escala.test` (contraseñas omitidas a propósito) |
 
 Todas las salidas de este documento son **reales**: se obtuvieron ejecutando los comandos que se indican en cada figura, contra la base de datos y el almacén de imágenes del proyecto. No hay salidas de ejemplo ni recortadas, salvo el contenido en base64 de las imágenes, que se resume por longitud.
 
@@ -39,12 +39,12 @@ $proceso = Process::timeout(config('escala.timeout'))
 
 Los tres elementos del comando se resuelven desde `config/escala.php`:
 
-| Elemento | Clave de configuración | Valor en este entorno |
-|---|---|---|
-| Intérprete | `escala.python` | `python/.venv/Scripts/python.exe` (o `ESCALA_PYTHON`) |
-| **Script** | `escala.script` | `base_path('python/analizar_tallo.py')` |
-| Imagen | argumento | ruta temporal del archivo subido |
-| Tiempo máximo | `escala.timeout` | 60 s (`ESCALA_TIMEOUT`) |
+| Elemento      | Clave de configuración | Valor en este entorno                                 |
+| ------------- | ---------------------- | ----------------------------------------------------- |
+| Intérprete    | `escala.python`        | `python/.venv/Scripts/python.exe` (o `ESCALA_PYTHON`) |
+| **Script**    | `escala.script`        | `base_path('python/analizar_tallo.py')`               |
+| Imagen        | argumento              | ruta temporal del archivo subido                      |
+| Tiempo máximo | `escala.timeout`       | 60 s (`ESCALA_TIMEOUT`)                               |
 
 Interpretación del resultado, en la misma clase (**líneas 38–51**):
 
@@ -107,11 +107,11 @@ Tres ejecuciones reales del script desde la línea de comandos, sin pasar por la
     storage\app\private\escaneos\2026\11\8d82142b-33a5-4240-9686-14a4dc19776d.png
 ```
 
-| # | Imagen de entrada | Código de salida observado | Salida por `stdout` |
-|---|---|---|---|
-| **A** | Foto válida de un entrenudo (PNG del material de Natalia) | **0** | `{"porcentaje": 3.09, "area_tallo_px": 342807, "area_lesion_px": 10597, "imagen_resaltada": "data:image/jpeg;base64,…"}` — 45 553 caracteres en total |
-| **B** | Imagen de fondo liso, sin tallo (800×600, gris claro) | **2** | `{"error": "No se detectó el tallo, toma la foto de nuevo."}` |
-| **C** | La misma foto del caso A, desenfocada (Gauss σ = 3) | **2** | `{"error": "La foto está desenfocada. Mantén el celular quieto y tómala de nuevo."}` |
+| #     | Imagen de entrada                                         | Código de salida observado | Salida por `stdout`                                                                                                                                   |
+| ----- | --------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A** | Foto válida de un entrenudo (PNG del material de Natalia) | **0**                      | `{"porcentaje": 3.09, "area_tallo_px": 342807, "area_lesion_px": 10597, "imagen_resaltada": "data:image/jpeg;base64,…"}` — 45 553 caracteres en total |
+| **B** | Imagen de fondo liso, sin tallo (800×600, gris claro)     | **2**                      | `{"error": "No se detectó el tallo, toma la foto de nuevo."}`                                                                                         |
+| **C** | La misma foto del caso A, desenfocada (Gauss σ = 3)       | **2**                      | `{"error": "La foto está desenfocada. Mantén el celular quieto y tómala de nuevo."}`                                                                  |
 
 Los casos B y C se generaron con OpenCV a partir de la imagen del caso A, para provocar de forma reproducible las dos ramas de validación de calidad.
 
@@ -147,19 +147,19 @@ Y deja esta entrada en `storage/logs/laravel.log`:
 
 Resumen de lo que el log ha registrado hasta la fecha de captura:
 
-| Entrada del log | Nivel | Qué significa | Ocurrencias |
-|---|---|---|---|
-| `Imagen rechazada por la validación` | INFO | La petición no pasó `AnalizarTalloRequest` (formato, tamaño) | 382 |
-| `Foto rechazada por el análisis` | INFO | El script devolvió **código 2**: la foto no sirve | 125 |
-| `Falló el análisis del tallo` | ERROR | El script devolvió **otro código** (aquí, 1) → HTTP 503 | 66 |
+| Entrada del log                      | Nivel | Qué significa                                                | Ocurrencias |
+| ------------------------------------ | ----- | ------------------------------------------------------------ | ----------- |
+| `Imagen rechazada por la validación` | INFO  | La petición no pasó `AnalizarTalloRequest` (formato, tamaño) | 382         |
+| `Foto rechazada por el análisis`     | INFO  | El script devolvió **código 2**: la foto no sirve            | 125         |
+| `Falló el análisis del tallo`        | ERROR | El script devolvió **otro código** (aquí, 1) → HTTP 503      | 66          |
 
 **Correspondencia completa entre el código de salida y la respuesta HTTP:**
 
-| Código de salida del script | Qué hace `AnalizadorTallo` | Respuesta al navegador |
-|---|---|---|
-| `0` | Devuelve la medición y la clasifica en la escala 0–5 | **200** con el JSON del resultado |
-| `2` | Lanza `FotoNoValida` con el mensaje del script | **422** con el mensaje visible al usuario |
-| cualquier otro | `Log::error` con el código y `stderr`, lanza `RuntimeException` | **503** "No se pudo analizar la imagen. Intenta de nuevo." |
+| Código de salida del script | Qué hace `AnalizadorTallo`                                      | Respuesta al navegador                                     |
+| --------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------- |
+| `0`                         | Devuelve la medición y la clasifica en la escala 0–5            | **200** con el JSON del resultado                          |
+| `2`                         | Lanza `FotoNoValida` con el mensaje del script                  | **422** con el mensaje visible al usuario                  |
+| cualquier otro              | `Log::error` con el código y `stderr`, lanza `RuntimeException` | **503** "No se pudo analizar la imagen. Intenta de nuevo." |
 
 ---
 
@@ -198,21 +198,21 @@ tratamiento:       {"id":12,"nombre":"A","escaneos":2}
          print_r($d->query("select * from escaneos where id=40")->fetch(PDO::FETCH_ASSOC));'
 ```
 
-| Columna | Valor |
-|---|---|
-| `id` | **40** |
-| `usuario_id` | 2 *(laboratorista@escala.test)* |
-| `tratamiento_id` | 12 *(tratamiento "A")* |
-| `numero_cana` | `EVIDENCIA-1` |
-| **`imagen_original`** | **`escaneos/2026/12/d2c2984a-d528-416a-8f0d-1a0cc1b62ec3.png`** |
+| Columna                | Valor                                                                     |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `id`                   | **40**                                                                    |
+| `usuario_id`           | 2 _(laboratorista@escala.test)_                                           |
+| `tratamiento_id`       | 12 _(tratamiento "A")_                                                    |
+| `numero_cana`          | `EVIDENCIA-1`                                                             |
+| **`imagen_original`**  | **`escaneos/2026/12/d2c2984a-d528-416a-8f0d-1a0cc1b62ec3.png`**           |
 | **`imagen_resaltada`** | **`escaneos/2026/12/d2c2984a-d528-416a-8f0d-1a0cc1b62ec3-resaltada.jpg`** |
-| `porcentaje` | 3.09 |
-| `nivel` | 0 |
-| `etiqueta` | `Sano` |
-| `area_tallo_px` | 342807 |
-| `area_lesion_px` | 10597 |
-| `created_at` | 2026-12-01 00:48:53 |
-| `updated_at` | 2026-12-01 00:48:53 |
+| `porcentaje`           | 3.09                                                                      |
+| `nivel`                | 0                                                                         |
+| `etiqueta`             | `Sano`                                                                    |
+| `area_tallo_px`        | 342807                                                                    |
+| `area_lesion_px`       | 10597                                                                     |
+| `created_at`           | 2026-12-01 00:48:53                                                       |
+| `updated_at`           | 2026-12-01 00:48:53                                                       |
 
 Los valores de `porcentaje`, `nivel`, `etiqueta` y las dos áreas **coinciden exactamente** con la respuesta JSON de §4.a: la fila es el resultado de esa misma ejecución.
 
@@ -242,14 +242,14 @@ carpeta AAAA/MM derivada:  escaneos/2026/12
 
 ### 4.d Qué guarda la base de datos y qué guarda el disco
 
-| | Base de datos (`escaneos`) | Disco (`storage/app/private/escaneos/AAAA/MM/`) |
-|---|---|---|
-| **Contenido** | El **resultado numérico** y la **referencia** a los archivos | Los **bytes de las dos imágenes** |
-| **Campos / archivos** | `porcentaje`, `nivel`, `etiqueta`, `area_tallo_px`, `area_lesion_px`, `numero_cana`, `usuario_id`, `tratamiento_id`, fechas, y las dos **rutas** | `<uuid>.png` (la foto tal como se subió) y `<uuid>-resaltada.jpg` (lesiones en rojo, contorno del tallo en verde) |
-| **Tamaño de este escaneo** | una fila | 738 307 + 34 075 = **772 382 bytes** |
-| **Nombre** | `id` autoincremental (40) | **UUID**, generado con `Str::uuid()`: evita colisiones y no revela nada del contenido |
-| **Carpeta** | — | `AAAA/MM` según `now()`, para que una carpeta no acumule miles de archivos |
-| **Visibilidad** | interna | **Sin URL pública.** Se sirven solo por `EscaneoController::imagen()` (Figura 5) |
+|                            | Base de datos (`escaneos`)                                                                                                                       | Disco (`storage/app/private/escaneos/AAAA/MM/`)                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| **Contenido**              | El **resultado numérico** y la **referencia** a los archivos                                                                                     | Los **bytes de las dos imágenes**                                                                                 |
+| **Campos / archivos**      | `porcentaje`, `nivel`, `etiqueta`, `area_tallo_px`, `area_lesion_px`, `numero_cana`, `usuario_id`, `tratamiento_id`, fechas, y las dos **rutas** | `<uuid>.png` (la foto tal como se subió) y `<uuid>-resaltada.jpg` (lesiones en rojo, contorno del tallo en verde) |
+| **Tamaño de este escaneo** | una fila                                                                                                                                         | 738 307 + 34 075 = **772 382 bytes**                                                                              |
+| **Nombre**                 | `id` autoincremental (40)                                                                                                                        | **UUID**, generado con `Str::uuid()`: evita colisiones y no revela nada del contenido                             |
+| **Carpeta**                | —                                                                                                                                                | `AAAA/MM` según `now()`, para que una carpeta no acumule miles de archivos                                        |
+| **Visibilidad**            | interna                                                                                                                                          | **Sin URL pública.** Se sirven solo por `EscaneoController::imagen()` (Figura 5)                                  |
 
 El código que produce esta división es `HistorialEscaneos::guardar()` (`app/Services/HistorialEscaneos.php`, líneas 30–65): primero escribe los dos archivos, después inserta la fila y, **si la inserción falla, borra las dos imágenes** para no dejar archivos huérfanos. El controlador envuelve todo en `DB::transaction`, de modo que un tratamiento nuevo solo se crea si el análisis salió bien.
 
@@ -340,14 +340,14 @@ La pareja es deliberada: **las dos imágenes pertenecen a laboratoristas distint
 
 Peticiones a `GET /laboratorio/escaneos/{id}/imagen/original`, cada una con su propia sesión:
 
-| Cuenta | Rol | Escaneo | **HTTP** | Cuerpo recibido | Quién decidió |
-|---|---|---|---|---|---|
-| `laboratorista@escala.test` | laboratorista | **#40** (suyo) | **200** | `image/png`, 738 307 bytes | la política **permite** |
-| `laboratorista@escala.test` | laboratorista | **#14** (de otra laboratorista) | **403** | `text/html`, 6 610 bytes — página «Prohibido» | la **política deniega** |
-| `jefe@escala.test` | jefe_laboratorio | **#40** | **200** | `image/png`, 738 307 bytes | la política permite (el jefe ve todo) |
-| `jefe@escala.test` | jefe_laboratorio | **#14** | **200** | `image/png`, 955 161 bytes | la política permite (el jefe ve todo) |
-| `productor@escala.test` | productor | **#40** | **403** | `text/html`, 6 624 bytes — «No tienes permiso para acceder a esta sección.» | el **middleware de rol** deniega |
-| `productor@escala.test` | productor | **#14** | **403** | `text/html`, 6 624 bytes — «No tienes permiso para acceder a esta sección.» | el **middleware de rol** deniega |
+| Cuenta                      | Rol              | Escaneo                         | **HTTP** | Cuerpo recibido                                                             | Quién decidió                         |
+| --------------------------- | ---------------- | ------------------------------- | -------- | --------------------------------------------------------------------------- | ------------------------------------- |
+| `laboratorista@escala.test` | laboratorista    | **#40** (suyo)                  | **200**  | `image/png`, 738 307 bytes                                                  | la política **permite**               |
+| `laboratorista@escala.test` | laboratorista    | **#14** (de otra laboratorista) | **403**  | `text/html`, 6 610 bytes — página «Prohibido»                               | la **política deniega**               |
+| `jefe@escala.test`          | jefe_laboratorio | **#40**                         | **200**  | `image/png`, 738 307 bytes                                                  | la política permite (el jefe ve todo) |
+| `jefe@escala.test`          | jefe_laboratorio | **#14**                         | **200**  | `image/png`, 955 161 bytes                                                  | la política permite (el jefe ve todo) |
+| `productor@escala.test`     | productor        | **#40**                         | **403**  | `text/html`, 6 624 bytes — «No tienes permiso para acceder a esta sección.» | el **middleware de rol** deniega      |
+| `productor@escala.test`     | productor        | **#14**                         | **403**  | `text/html`, 6 624 bytes — «No tienes permiso para acceder a esta sección.» | el **middleware de rol** deniega      |
 
 Los dos **403** no son iguales: el del productor trae el mensaje de `VerificarRol` («No tienes permiso para acceder a esta sección.»), y el del laboratorista ajeno es el 403 genérico de la política, que no revela si el escaneo existe.
 
@@ -494,4 +494,4 @@ ls -l storage/app/private/escaneos/AAAA/MM/
 
 ---
 
-*Evidencias capturadas el 30 de noviembre de 2026 · Proyecto Escala, commit `7645d53`.*
+_Evidencias capturadas el 30 de noviembre de 2026 · Proyecto Escala, commit `7645d53`._
