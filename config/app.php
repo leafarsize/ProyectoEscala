@@ -59,13 +59,20 @@ return [
     | Application Timezone
     |--------------------------------------------------------------------------
     |
-    | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | Zona horaria de la aplicación. El laboratorio está en Tepic, Nayarit,
+    | que usa el horario del Pacífico mexicano (America/Mazatlan, UTC-7 todo
+    | el año desde que México eliminó el horario de verano en 2022).
+    |
+    | Importa: con UTC, un escaneo hecho a las 6 de la tarde en Tepic se
+    | guardaba y se exportaba al CSV como la 1 de la mañana del día siguiente,
+    | y today() al crear un tratamiento devolvía el día equivocado.
+    |
+    | Tepic NO es Bahía de Banderas: ese municipio de Nayarit usa
+    | America/Bahia_Banderas (UTC-6), alineado con Puerto Vallarta.
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'America/Mazatlan'),
 
     /*
     |--------------------------------------------------------------------------

@@ -71,7 +71,9 @@ const AsistenteContext = createContext<ContextoAsistente | null>(null);
 export function useAsistente(): ContextoAsistente {
     const contexto = useContext(AsistenteContext);
     if (!contexto) {
-        throw new Error('useAsistente debe usarse dentro de AsistenteProvider.');
+        throw new Error(
+            'useAsistente debe usarse dentro de AsistenteProvider.',
+        );
     }
     return contexto;
 }
@@ -114,7 +116,9 @@ function buscarElementoVisible(selector: string): HTMLElement | null {
 }
 
 function filtrarPasosVisibles(pasos: PasoGuia[]): PasoGuia[] {
-    return pasos.filter((paso) => buscarElementoVisible(paso.selector) !== null);
+    return pasos.filter(
+        (paso) => buscarElementoVisible(paso.selector) !== null,
+    );
 }
 
 function obtenerElementoEnfocable(contenedor: HTMLElement): HTMLElement | null {
@@ -296,14 +300,18 @@ export function AsistenteProvider({ children }: { children: ReactNode }) {
                     i < guiaActual.pasos.length;
                     i++
                 ) {
-                    const encontrado = visiblesPorId.get(guiaActual.pasos[i].id);
+                    const encontrado = visiblesPorId.get(
+                        guiaActual.pasos[i].id,
+                    );
                     if (encontrado !== undefined) {
                         return encontrado;
                     }
                 }
 
                 for (let i = indiceMaestro - 1; i >= 0; i--) {
-                    const encontrado = visiblesPorId.get(guiaActual.pasos[i].id);
+                    const encontrado = visiblesPorId.get(
+                        guiaActual.pasos[i].id,
+                    );
                     if (encontrado !== undefined) {
                         return encontrado;
                     }
@@ -537,12 +545,14 @@ export function AsistenteProvider({ children }: { children: ReactNode }) {
         <AsistenteContext.Provider value={valorContexto}>
             {children}
 
-            {!activo && !modoExplorar && (guiaActual?.pasos.length ?? 0) > 0 && (
-                <BotonFlotanteAsistente
-                    nombrePantalla={guiaActual?.nombre ?? 'esta pantalla'}
-                    onIniciar={() => iniciarGuiaPantalla()}
-                />
-            )}
+            {!activo &&
+                !modoExplorar &&
+                (guiaActual?.pasos.length ?? 0) > 0 && (
+                    <BotonFlotanteAsistente
+                        nombrePantalla={guiaActual?.nombre ?? 'esta pantalla'}
+                        onIniciar={() => iniciarGuiaPantalla()}
+                    />
+                )}
 
             {activo && pasoActual && (
                 <OverlayPasoAPaso
@@ -698,9 +708,7 @@ export function BotonAsistente() {
                 >
                     <Route className="mt-0.5 size-4 text-primary" />
                     <div className="flex flex-col">
-                        <span className="font-medium">
-                            Recorrido completo
-                        </span>
+                        <span className="font-medium">Recorrido completo</span>
                         <span className="text-xs text-muted-foreground">
                             Tutorial guiado por todas las secciones del programa
                         </span>
@@ -837,7 +845,7 @@ function SombreadoSpotlight({
             {/* Marco resaltado nítido alrededor de la parte del formulario o botón */}
             <div
                 aria-hidden="true"
-                className="pointer-events-none fixed rounded-xl border-2 border-primary ring-4 ring-white/85 shadow-[0_0_32px_rgba(13,82,160,0.6)] transition-all duration-200 ease-out dark:ring-primary/50"
+                className="pointer-events-none fixed rounded-xl border-2 border-primary shadow-[0_0_32px_rgba(13,82,160,0.6)] ring-4 ring-white/85 transition-all duration-200 ease-out dark:ring-primary/50"
                 style={{ top, left, width: ancho, height: alto }}
             >
                 {etiqueta && (
@@ -998,8 +1006,7 @@ function OverlayPasoAPaso({
     );
     const esUltimoPaso = indice + 1 >= total;
     const porcentaje = Math.round(((indice + 1) / total) * 100);
-    const esCampoInteractivo =
-        paso.tipo === 'Campo' && paso.enfocar !== false;
+    const esCampoInteractivo = paso.tipo === 'Campo' && paso.enfocar !== false;
 
     return createPortal(
         <div
@@ -1041,7 +1048,7 @@ function OverlayPasoAPaso({
                 </div>
 
                 <div className="space-y-1.5">
-                    <h2 className="text-sm font-semibold leading-snug">
+                    <h2 className="text-sm leading-snug font-semibold">
                         {paso.titulo}
                     </h2>
                     <p className="text-xs leading-relaxed text-muted-foreground">
@@ -1284,7 +1291,7 @@ function OverlayExplorar({
                     </div>
 
                     <div className="space-y-1.5">
-                        <h2 className="text-sm font-semibold leading-snug">
+                        <h2 className="text-sm leading-snug font-semibold">
                             {pasoSeleccionado.titulo}
                         </h2>
                         <p className="text-xs leading-relaxed text-muted-foreground">

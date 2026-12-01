@@ -120,7 +120,8 @@ const PASOS_ESCANEAR: PasoGuia[] = [
             'Elige «Nuevo» para iniciar un ensayo desde cero, o «Existente» para añadir otro tallo a un tratamiento abierto.',
         tipo: 'Selector',
         roles: ['laboratorista', 'jefe_laboratorio'],
-        consejo: 'Si cambias entre Nuevo y Existente, los campos del formulario se adaptan automáticamente.',
+        consejo:
+            'Si cambias entre Nuevo y Existente, los campos del formulario se adaptan automáticamente.',
     },
     {
         id: 'escanear-nombre',
@@ -148,7 +149,8 @@ const PASOS_ESCANEAR: PasoGuia[] = [
             'Selecciona cuándo finaliza o se evalúa la incubación. Debe ser igual o posterior a la fecha de inicio.',
         tipo: 'Campo',
         roles: ['laboratorista', 'jefe_laboratorio'],
-        consejo: 'Si aún no la defines, puedes asignarla después editando el tratamiento.',
+        consejo:
+            'Si aún no la defines, puedes asignarla después editando el tratamiento.',
     },
     {
         id: 'escanear-temperatura',
@@ -176,7 +178,8 @@ const PASOS_ESCANEAR: PasoGuia[] = [
             'Escribe la etiqueta de este tallo (por ejemplo: Caña 1) para distinguirlo de los demás dentro del mismo tratamiento.',
         tipo: 'Campo',
         roles: ['laboratorista', 'jefe_laboratorio'],
-        consejo: 'Al agregar más escaneos al mismo tratamiento, el sistema sugiere automáticamente el siguiente número.',
+        consejo:
+            'Al agregar más escaneos al mismo tratamiento, el sistema sugiere automáticamente el siguiente número.',
     },
     {
         id: 'escanear-camara-marco',
@@ -201,7 +204,8 @@ const PASOS_ESCANEAR: PasoGuia[] = [
         descripcion:
             'Haz clic aquí (o arrastra un archivo JPG, PNG o WEBP) para cargar la fotografía del corte longitudinal del tallo.',
         tipo: 'Botón',
-        consejo: 'En cuanto cargues una foto, el asistente avanzará automáticamente a la vista previa y al botón Analizar.',
+        consejo:
+            'En cuanto cargues una foto, el asistente avanzará automáticamente a la vista previa y al botón Analizar.',
     },
     {
         id: 'escanear-vista-previa',
@@ -227,7 +231,8 @@ const PASOS_ESCANEAR: PasoGuia[] = [
         descripcion:
             'Envía la fotografía al motor de visión artificial para segmentar el tallo y detectar las áreas lesionadas.',
         tipo: 'Botón',
-        consejo: 'Al presionarlo se abrirá el editor de máscara para que revises o ajustes la detección.',
+        consejo:
+            'Al presionarlo se abrirá el editor de máscara para que revises o ajustes la detección.',
     },
     {
         id: 'mascara-lienzo',
@@ -336,8 +341,7 @@ const PASOS_TRATAMIENTOS: PasoGuia[] = [
         id: 'tratamientos-hasta',
         selector: '#historial-hasta',
         titulo: 'Iniciados hasta',
-        descripcion:
-            'Define la fecha límite superior del rango de búsqueda.',
+        descripcion: 'Define la fecha límite superior del rango de búsqueda.',
         tipo: 'Campo',
     },
     {
@@ -449,16 +453,14 @@ const PASOS_COMPARAR: PasoGuia[] = [
         id: 'comparar-desde',
         selector: '#comparar-desde',
         titulo: 'Iniciados desde',
-        descripcion:
-            'Acota los tratamientos comparados por su fecha inicial.',
+        descripcion: 'Acota los tratamientos comparados por su fecha inicial.',
         tipo: 'Campo',
     },
     {
         id: 'comparar-hasta',
         selector: '#comparar-hasta',
         titulo: 'Iniciados hasta',
-        descripcion:
-            'Define la fecha límite para los tratamientos incluidos.',
+        descripcion: 'Define la fecha límite para los tratamientos incluidos.',
         tipo: 'Campo',
     },
     {
@@ -632,7 +634,8 @@ export function obtenerGuiaParaRuta(
 ): GuiaPantalla | null {
     const filtrarPorRol = (pasos: PasoGuia[]) =>
         pasos.filter(
-            (paso) => !paso.roles || (rol !== undefined && paso.roles.includes(rol)),
+            (paso) =>
+                !paso.roles || (rol !== undefined && paso.roles.includes(rol)),
         );
 
     const rutaDashboard = toUrl(dashboard());

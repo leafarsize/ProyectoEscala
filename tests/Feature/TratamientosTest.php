@@ -232,7 +232,7 @@ class TratamientosTest extends TestCase
 
     // ---------- Historial por tratamiento ----------
 
-    public function test_el_historial_lista_tratamientos_con_su_evolucion()
+    public function test_el_historial_lista_tratamientos_con_su_resumen_de_dano()
     {
         $laboratorista = User::factory()->create();
         $tratamiento = Tratamiento::factory()->for($laboratorista, 'usuario')->create(['nombre' => 'Ensayo A']);
@@ -249,7 +249,9 @@ class TratamientosTest extends TestCase
                 ->where('tratamientos.total', 1)
                 ->where('tratamientos.data.0.nombre', 'Ensayo A')
                 ->where('tratamientos.data.0.escaneos', 2)
-                ->where('tratamientos.data.0.porcentaje_inicial', 30.5)
+                // Promedio de 30.5 y 4.2, con la desviación muestral de los dos
+                ->where('tratamientos.data.0.promedio', 17.35)
+                ->where('tratamientos.data.0.desviacion', 18.6)
                 ->where('tratamientos.data.0.ultimo.id', $ultimo->id)
                 ->where('tratamientos.data.0.ultimo.porcentaje', 4.2)
                 ->where('tratamientos.data.0.estado', 'abierto'));
