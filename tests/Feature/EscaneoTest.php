@@ -72,6 +72,31 @@ class EscaneoTest extends TestCase
         Process::assertRan(fn ($process) => in_array(config('escala.script'), $process->command, true));
     }
 
+    public function test_con_revisar_devuelve_el_mapa_de_la_mascara_y_no_guarda_nada()
+    {
+        Storage::fake('local');
+        Process::fake([
+            '*' => Process::result(output: json_encode([
+                'mapa_revision' => 'data:image/png;base64,AAAA',
+            ])),
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('escaneo.analizar'), [
+                'imagen' => UploadedFile::fake()->image('tallo.png', 800, 400),
+                'revisar' => 1,
+                ...self::TRATAMIENTO,
+            ])
+            ->assertOk()
+            ->assertExactJson(['mapa_revision' => 'data:image/png;base64,AAAA']);
+
+        // Revisar la máscara es un paso previo: todavía no hay medición que guardar
+        $this->assertSame(0, Escaneo::count());
+        $this->assertSame(0, Tratamiento::count());
+
+        Process::assertRan(fn ($process) => in_array('--revisar', $process->command, true));
+    }
+
     public function test_los_problemas_de_la_foto_se_devuelven_como_errores_de_validacion()
     {
         Process::fake([

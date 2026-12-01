@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TratamientoController extends Controller
@@ -149,6 +150,10 @@ class TratamientoController extends Controller
         return response()->streamDownload(function () use ($tratamientos, $resumenes, $analizador) {
             $salida = fopen('php://output', 'w');
 
+            if ($salida === false) {
+                throw new RuntimeException('No se pudo abrir la salida para escribir el CSV.');
+            }
+
             // BOM UTF-8 para que Microsoft Excel abra acentos y caracteres especiales automáticamente
             fprintf($salida, chr(0xEF).chr(0xBB).chr(0xBF));
 
@@ -180,7 +185,7 @@ class TratamientoController extends Controller
                     $t->duracionDias() ?? 'N/A',
                     ucfirst($t->estado),
                     $t->usuario->name,
-                    $t->productor?->name ?? 'N/A',
+                    $t->productor->name ?? 'N/A',
                     $resumen->tallos,
                     $resumen->promedio !== null ? number_format($resumen->promedio, 2, '.', '').'%' : 'N/A',
                     // Con un solo tallo no hay desviación definida
@@ -213,6 +218,10 @@ class TratamientoController extends Controller
         return response()->streamDownload(function () use ($tratamiento, $escaneos) {
             $salida = fopen('php://output', 'w');
 
+            if ($salida === false) {
+                throw new RuntimeException('No se pudo abrir la salida para escribir el CSV.');
+            }
+
             // BOM UTF-8
             fprintf($salida, chr(0xEF).chr(0xBB).chr(0xBF));
 
@@ -221,7 +230,7 @@ class TratamientoController extends Controller
             fputcsv($salida, ['Tratamiento', $tratamiento->nombre], escape: '\\');
             fputcsv($salida, ['Temperatura', $tratamiento->temperatura ?? 'N/A'], escape: '\\');
             fputcsv($salida, ['Responsable', $tratamiento->usuario->name], escape: '\\');
-            fputcsv($salida, ['Productor', $tratamiento->productor?->name ?? 'N/A'], escape: '\\');
+            fputcsv($salida, ['Productor', $tratamiento->productor->name ?? 'N/A'], escape: '\\');
             fputcsv($salida, ['Fecha Inicio', $tratamiento->fecha_inicio->format('d/m/Y')], escape: '\\');
             fputcsv($salida, ['Fecha Término', $tratamiento->fecha_fin?->format('d/m/Y') ?? 'N/A'], escape: '\\');
             fputcsv($salida, ['Duración (días)', $tratamiento->duracionDias() ?? 'N/A'], escape: '\\');

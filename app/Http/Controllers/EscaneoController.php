@@ -102,9 +102,16 @@ class EscaneoController extends Controller
             }
         }
 
+        // getRealPath() devuelve false si el archivo temporal ya no está en disco; ahí
+        // no hay máscara que aplicar, así que se mide como si no se hubiera enviado.
+        $rutaMascara = $request->file('mascara')?->getRealPath() ?: null;
+
         try {
-            $revisar = $request->boolean('revisar');
-            $resultado = $analizador->analizar($foto->getRealPath(), $revisar, $request->file('mascara')?->getRealPath());
+            if ($request->boolean('revisar')) {
+                return response()->json($analizador->mapaDeRevision($foto->getRealPath()));
+            }
+
+            $resultado = $analizador->analizar($foto->getRealPath(), $rutaMascara);
         } catch (FotoNoValida $e) {
             // Sirve para calibrar los umbrales de analizar_tallo.py con fotos reales
             Log::info('Foto rechazada por el análisis', [
@@ -116,10 +123,6 @@ class EscaneoController extends Controller
             throw ValidationException::withMessages(['imagen' => $e->getMessage()]);
         } catch (RuntimeException) {
             abort(503, 'No se pudo analizar la imagen. Intenta de nuevo.');
-        }
-
-        if ($revisar) {
-            return response()->json($resultado);
         }
 
         if (! $request->guardaEscaneo()) {
